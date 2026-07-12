@@ -1,0 +1,280 @@
+% =============================================================================
+% Idea 1 paper scaffold — venue: JOCN (Journal of Optical Communications and
+% Networking, Optica/IEEE).
+%
+% TODO (submission week): JOCN uses the Optica manuscript template family, not
+% IEEEtran. This scaffold uses IEEEtran two-column for drafting (predecessor
+% workflow, plan §8.4); verify JOCN's CURRENT template + submission checklist
+% at https://opg.optica.org/jocn/ before submission and port.
+%
+% Section skeleton: Q1_SEQUEL_MASTER_PLAN.md §3.6 (the outline placeholder in
+% the scaffold request was empty; plan §3.6 is the authoritative source).
+% All results tables are AUTO-GENERATED from frozen results/ JSONs by
+% scripts/tables.py — regenerate with:  python paper/idea1/scripts/tables.py
+% Figures come from figs/ (make_figs.py, frozen JSONs; results-freeze-v1).
+% =============================================================================
+\documentclass[journal]{IEEEtran}
+
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{figs/}}
+
+\newcommand{\todo}[1]{{\color{red}\textbf{[TODO: #1]}}}
+% frozen-number convention: every numeric claim in this draft must be traceable
+% to paper/idea1/FROZEN_NUMBERS.md (results-freeze-v1); tables are \input from
+% auto-generated fragments and never hand-typed.
+
+\begin{document}
+
+\title{Conformal Time-to-Failure Prediction with Risk-Controlled Orchestration
+       for Optical Transport Networks}
+
+\author{\todo{author list and affiliations — follow predecessor authorship
+pattern (plan §8.6); ORCIDs; corresponding author}}
+
+\maketitle
+
+\begin{abstract}
+\todo{Abstract — seed from plan §3.1 pitch, updated with frozen numbers: CQR
+coverage 0.9837 / clipped width 492.5 s; certified FMR bound vs fixed rule;
+alarm-moment guaranteed lead (90.8\% of caught failures $>$ 6.7 s at the
+recommended cell). Text to be drafted from the chat session.}
+\end{abstract}
+
+\begin{IEEEkeywords}
+optical transport networks, soft-failure prediction, conformal prediction,
+conformal risk control, censored regression, infrastructure as code.
+\end{IEEEkeywords}
+
+% =============================================================================
+\section{Introduction}\label{sec:intro}
+\todo{Trust gap: point-TTF predictors fire automation with no statistical
+guarantee; UQ named an open practitioner challenge in the JOCN tutorial
+\cite{musumeci2025failure}. Predecessor system \cite{radwan2026proactive}.}
+
+\todo{Three contributions (plan §3.2): (1) methodological — conformal
+prediction for censored TTF in networking; (2) systems — first risk-calibrated
+actuation rule (LTT-certified FMR bound) wired to a GitOps/Terraform loop;
+(3) empirical — guaranteed-coverage lead-time analysis against the measured
+6.7 s orchestration budget. Text from chat session.}
+
+% =============================================================================
+\section{Related Work}\label{sec:related}
+\subsection{ML-Based Optical Failure Management}
+\todo{Reuse predecessor §II-A structure, update; tutorial
+\cite{musumeci2025failure}; dataset line of work \cite{ghosh2025dataset}.}
+
+\subsection{Conformal Prediction and Risk Control}
+\todo{Foundations \cite{vovk2005algorithmic,angelopoulos2021gentle}; CQR
+\cite{romano2019cqr}; LTT \cite{angelopoulos2021ltt}; CRC
+\cite{angelopoulos2022crc}; conformalized survival analysis
+\cite{candes2021survival} — position: medical survival data vs sub-minute
+telemetry with an actuation loop.}
+
+\subsection{Self-Healing and IaC-Driven Networks}
+\todo{Compress; cite predecessor \cite{radwan2026proactive}.}
+
+% =============================================================================
+\section{Methods}\label{sec:methods}
+\subsection{Benchmark, Features, and Censored Target}\label{sec:methods:data}
+\todo{Dataset recap (compress; cite \cite{ghosh2025dataset,
+radwan2026proactive}): 756 lightpaths $\times$ 4 classes $\times$ 900 samples;
+15-dim feature vector; frozen trajectory-level split 1968/452/604 (seed 42);
+censored target $y_t=\mathrm{clip}(\min(t_{\mathrm{fail}}-t,\tau),0,\tau)$,
+$\tau=900$ s; post-failure samples kept, clipped to 0.}
+
+\subsection{Split Conformal Baselines and Trajectory-Level Calibration}
+\todo{Sample-level vs trajectory-level (max-score) calibration;
+exchangeability argument (trajectories i.i.d., timesteps not).}
+
+\subsection{Conformalized Quantile Regression}
+\todo{CQR \cite{romano2019cqr}; XGBoost quantile heads; domain clipping to
+$[0,\tau]$ (coverage-preserving); zero quantile crossing observed.}
+
+\subsection{Censoring Treatments}
+\todo{Treatment A: three-route two-stage cap-aware CQR (routing thresholds,
+class-conditional guarantee statement). Treatment B: interval-censored
+one-sided scores, positioned against \cite{candes2021survival}.}
+
+\subsection{Risk-Controlled Actuation}
+\todo{Gate on median-quantile score with persistence 3; LTT
+\cite{angelopoulos2021ltt,angelopoulos2022crc} over the monotone
+$\lambda$-grid; Clopper--Pearson certificate; sample-size arithmetic
+($1-\delta^{1/n}$; $n\ge59$ for $\alpha_{\mathrm{risk}}=0.05$, $n\ge298$ for
+$0.01$).}
+
+\subsection{Alarm-Moment One-Sided Lower Bound}\label{sec:methods:e18b}
+\todo{V1/V2 validation split; score $s=q_{\mathrm{lo}}(x_{\mathrm{alarm}})-
+y_{\mathrm{alarm}}$, one per failing trajectory;
+$\mathrm{LB}=\max(q_{\mathrm{lo}}(x)-\hat q_{\mathrm{side}},0)$; validity via
+fixed-gate + i.i.d.-trajectory exchangeability; guarantee conditional on
+failing-trajectory alarm moments (false alarms carry no failure time — their
+risk is covered by the FMR certificate).}
+
+\subsection{Orchestration Loop and Latency Budget}
+\todo{Compress; cite \cite{radwan2026proactive}: 6.7 s end-to-end IaC budget.}
+
+% =============================================================================
+\section{Results}\label{sec:results}
+% Experiment order E1.1–E1.10 per plan §3.6; all numbers from
+% FROZEN_NUMBERS.md (results-freeze-v1).
+
+\subsection{Baseline Reproduction (E1.1)}
+\todo{RF MAE 78.04 s [77.99, 78.10] vs published 73.23 s $\pm$10\% gate;
+censored test fraction 0.6589; source results/e1.1/result.json.}
+
+\subsection{Exchangeability and Trajectory-Level Validity (E1.2--E1.3)}
+\todo{Sample-level 0.8927 under-covers; trajectory-level 0.9979 valid but
+wide (1460.5 s). Fig.~\ref{fig:calibration}.}
+
+\subsection{CQR: Valid and Efficient (E1.4, E1.6)}
+\todo{Coverage 0.9837, clipped width 492.5 s; per-class Table
+\ref{tab:mondrian}, Fig.~\ref{fig:mondrian}; marginal NLI-vs-EDFA width gap
+is a composition effect — counterfactual reweighting reverses it
+(Fig.~\ref{fig:widthttf}); quantile-regression-without-conformalization
+ablation row \todo{requires unfreeze or cite as future work — flag}.}
+
+\input{tables/tab_mondrian}
+
+\subsection{Censoring Treatments (E1.5)}
+\todo{Table \ref{tab:censoring}; stage-1 routing error 10.47\% absorbed by
+the three-route design.}
+
+\input{tables/tab_censoring}
+
+\subsection{Certified Actuation and the Conservatism Frontier (E1.7, E1.10)}
+\todo{Certified vs fixed rule; the frontier Table \ref{tab:frontier} and
+Fig.~\ref{fig:frontier}; $\alpha_{\mathrm{risk}}=0.10$ row beats the fixed
+rule on miss and lead with a certificate; $\alpha_{\mathrm{risk}}=0.01$
+certifiable only at $q=0.75$ (data-limit edge).}
+
+\input{tables/tab_frontier}
+
+\subsection{Guaranteed Lead Time (E1.8, E1.8b)}
+\todo{Naive symmetric bound vacuous (0\%); alarm-moment one-sided bound
+restores the guarantee: 90.8\% of caught failures $>6.7$ s at the recommended
+cell; $\hat q_{\mathrm{side}}=0$ everywhere; gate--bound coupling. Table
+\ref{tab:guaranteed}, Figs.~\ref{fig:fan}, \ref{fig:guaranteed}.}
+
+\input{tables/tab_guaranteed_lead}
+
+\subsection{Coverage Under Distribution Shift (E1.9)}
+\todo{Table \ref{tab:shift}, Fig.~\ref{fig:shift}; raw collapse dominated by
+the $\tau$-cap mismatch; approaching-only isolates the genuine
+exchangeability failure (0.953$\to$0.496, 0.990$\to$0.805).}
+
+\input{tables/tab_shift}
+
+% =============================================================================
+\section{Discussion}\label{sec:discussion}
+\todo{(a) Exchangeability caveat and why trajectory-level calibration is the
+honest default; (b) marginal vs conditional coverage — never overclaim;
+(c) the composition/Simpson decomposition of per-class width; (d) one-sided
+interval geometry: upper bound pinned at $\tau$, all information in the lower
+bound — makes the alarm-moment LB the centerpiece, not a patch; (e) gate--bound
+coupling: tight gates alarm after $q_{\mathrm{lo}}$ collapses; (f) V1/V2
+protocol cost; (g) inherited limitations: time-compressed benchmark, single
+benchmark, OSNR-visible failures only (ECL blind spot is ground-truth-level —
+future work / Idea 4).}
+
+% =============================================================================
+\section{Conclusion}\label{sec:conclusion}
+\todo{Summarize the three contributions with frozen headline numbers.}
+
+% =============================================================================
+\section*{Data and Code Availability}
+\todo{Dataset: \cite{ghosh2025dataset} (CC BY 4.0), SHA256 prefixes
+5f1730d0c0bd8d53… / f4f96f16e9ea1245…. Code: repository + tag
+results-freeze-v1; one-command reproduction per experiment.}
+
+\section*{Acknowledgments}
+\todo{Acknowledgments.}
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+% =============================================================================
+% Figures (all from figs/, generated by make_figs.py from frozen JSONs)
+% =============================================================================
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{F1_calibration_diagonal}
+\caption{Coverage calibration at nominal $1-\alpha=0.90$: sample-level split
+conformal under-covers (0.8927, exchangeability violation); trajectory-level
+calibration (0.9979) and CQR (0.9837) are valid. Sources:
+\texttt{results/e1.2,e1.3,e1.4/result.json}. \todo{polish caption}}
+\label{fig:calibration}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{F2_fan_edfa_trajectory}
+\caption{One real EDFA test trajectory: OSNR decline toward the 15 dB
+threshold (top) and the one-sided guaranteed region $[\mathrm{LB},\tau)$ with
+the certified-gate alarm moment (bottom); at the alarm, $\mathrm{LB}=31.4$ s
+$>$ the 6.7 s IaC budget (true lead 51 s). Gate $\lambda$ and
+$\hat q_{\mathrm{side}}$ from \texttt{results/e1.8b/result.json}; trajectory
+band regenerated deterministically (seed 0, frozen split;
+\texttt{figs/data/fan\_edfa\_trajectory.json}). \todo{polish caption}}
+\label{fig:fan}
+\end{figure}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=.92\textwidth]{F3_width_bounds_vs_ttf}
+\caption{Clipped CQR interval geometry vs time-until-failure (failing test
+trajectories): EDFA is wider than NLI at every non-cap-saturated bin (left);
+the upper bound is pinned at $\tau=900$ s everywhere, so all interval
+information lives in the lower bound (right). Source:
+\texttt{results/width\_by\_ttf/result.json}. \todo{polish caption}}
+\label{fig:widthttf}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=.92\textwidth]{F4_mondrian_by_class}
+\caption{Mondrian per-class calibration: all four classes meet the 0.90
+target (left); clipped width adapts to class difficulty (right). Source:
+\texttt{results/e1.6/result.json}. \todo{polish caption}}
+\label{fig:mondrian}
+\end{figure*}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{F5_frontier}
+\caption{The conservatism frontier (test): certified operating points by
+gate quantile $q$ and risk budget $\alpha_{\mathrm{risk}}$; the
+$\alpha_{\mathrm{risk}}=0.10$ cells dominate the uncertified fixed 60-s rule
+on both miss rate and mean lead. Source:
+\texttt{results/e1.10/result.json}. \todo{polish caption}}
+\label{fig:frontier}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{F6_guaranteed_lead}
+\caption{Guaranteed minimum remaining time at alarm moments (p5--p95 band,
+median, mean) vs the 6.7 s budget: the naive symmetric bound is vacuous (all
+mass at 0); the alarm-moment one-sided bound clears the budget for
+85.9--90.8\% of caught failures at the $\alpha_{\mathrm{risk}}=0.10$ cells.
+Sources: \texttt{results/e1.8,e1.8b/result.json}. \todo{polish caption}}
+\label{fig:guaranteed}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{F7_shift_degradation}
+\caption{Coverage under cross-domain shift (nominal 0.90): raw, clipped to
+$\tau_{\mathrm{eval}}$, and approaching-only layers for all four
+train$\to$eval directions. Source: \texttt{results/e1.9/result.json}.
+\todo{polish caption}}
+\label{fig:shift}
+\end{figure}
+
+\end{document}

@@ -8,3 +8,11 @@ data/mendeley/*.txt
 # python
 __pycache__/
 *.pyc
+
+# LaTeX build artifacts (main.pdf IS committed as the current draft)
+*.aux
+*.log
+*.out
+*.bbl
+*.blg
+*.toc
