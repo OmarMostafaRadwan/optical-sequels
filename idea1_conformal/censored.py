@@ -96,6 +96,86 @@ class IntervalCensoredCQR(CQR):
 
 
 # --------------------------- actuation ---------------------------------------
+def crc_lambda(upper_by_traj_val: dict, t_fail_val: dict,
+               lam_grid: np.ndarray, alpha_risk: float = RISK_ALPHA,
+               lightpath_of: dict | None = None, B: float = 1.0) -> dict:
+    """Conformal Risk Control (CRC) threshold for the false-migration risk
+    (E1.14 recovery experiment, v4).
+
+    GUARANTEE SEMANTICS — state precisely, this is the entire point:
+    CRC certifies the risk IN EXPECTATION,
+
+        E[ L_{n+1}(lambda_hat) ] <= alpha_risk,
+
+    where the expectation is over the JOINT draw of the n calibration
+    lightpaths AND the test lightpath (all exchangeable), and lambda_hat is
+    the data-dependent threshold below. It is NOT a high-probability bound:
+    for any single calibration realization the deployed gate's true FMR may
+    exceed alpha_risk; only the average over calibration+test draws is
+    controlled. Contrast LTT (`calibrate_lambda`), which gives
+    P(FMR(lambda_hat) <= alpha_risk) >= 1-delta via Clopper-Pearson — a
+    strictly stronger per-deployment statement that needs far more
+    calibration data (the v3 finding: n=113 lightpaths force lambda to
+    10-40 and the gate is useless).
+
+    DERIVATION (Conformal Risk Control, Angelopoulos, Bates, Fisch, Lei,
+    Schuster — ICLR 2024; our ref angelopoulos2022crc — Theorem 1, adapted
+    to a non-DEcreasing loss): let L_i(lambda) in [0, B] be the
+    per-lightpath false-migration indicator (B = 1), monotone
+    non-decreasing in lambda (a larger lambda makes the gate fire more
+    easily; alarm occurrence is monotone in lambda under the persistence
+    filter, hence so is the any-stable-sibling union). With
+    R_hat_n(lambda) = (1/n) sum_i L_i(lambda), choose
+
+        lambda_hat = max{ lambda in grid :
+                          (n * R_hat_n(lambda) + B) / (n + 1) <= alpha_risk }
+                   = max{ lambda in grid : (k + B) / (n + 1) <= alpha_risk },
+
+    k = number of false-migration lightpaths at lambda. Exchangeability of
+    L_1..L_{n+1} plus the worst-case bound L_{n+1} <= B on the held-out unit
+    gives E[L_{n+1}(lambda_hat)] <= alpha_risk (the +B/(n+1) term IS the
+    finite-sample correction). Rearranged with B = 1 this is the
+
+        R_hat_n(lambda) <= alpha_risk - (1 - alpha_risk)/n
+
+    form. Feasibility requires alpha_risk > (1-alpha_risk)/n, i.e.
+    n > (1-alpha_risk)/alpha_risk — n > 99 for alpha_risk = 0.01, so the
+    113 validation lightpaths CAN in principle certify 0.01 under CRC
+    (needs k = 0), where LTT's floor 1-delta^(1/n) = 0.026 never could.
+    Tolerated false migrations at n = 113: k <= 10 (alpha 0.10),
+    k <= 4 (0.05), k = 0 (0.01) — versus LTT's k <= ~5 / ~1 / infeasible.
+
+    The empirical risk is monotone in lambda, so the ascending
+    stop-at-first-violation walk returns the grid maximum. If even the
+    smallest grid lambda violates, certified=False — operationally CRC
+    degenerates to the never-alarm gate (FMR 0, misses everything);
+    reported plainly, never a fabricated pick.
+
+    Counting unit per `fm_counts`: with `lightpath_of`, one Bernoulli per
+    validation lightpath (alarm on ANY stable sibling) — the v3 protocol.
+    """
+    best, n = None, None
+    for lam in np.sort(lam_grid):          # ascending; FMR monotone ↑ in λ
+        alarms = simulate_alarms(upper_by_traj_val, lam)
+        k, n = fm_counts(alarms, t_fail_val, lightpath_of)
+        if (k + B) / (n + 1) <= alpha_risk:
+            best = {"lambda": float(lam), "fmr_val": k / n,
+                    "k_val": int(k), "certified": True,
+                    "crc_lhs": (k + B) / (n + 1)}
+        else:
+            break
+    if best is None:
+        best = {"lambda": None, "fmr_val": None, "k_val": None,
+                "certified": False}
+    best["n_units"] = n
+    best["crc_empirical_threshold"] = (
+        alpha_risk - (B - alpha_risk) / n if n else None)
+    best["guarantee"] = ("E[FMR] <= alpha_risk, expectation over joint "
+                         "calibration+test draw; NOT high-probability")
+    best["level"] = "lightpath" if lightpath_of is not None else "trajectory"
+    return best
+
+
 def simulate_alarms(upper_by_traj: dict, lam: float,
                     persistence: int = PERSISTENCE) -> dict:
     """upper_by_traj: tid -> (t_array, upper_bound_array), pre-failure samples

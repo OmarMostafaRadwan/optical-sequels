@@ -46,7 +46,8 @@ from common import metrics as M
 from .conformal import (SplitConformal, CQR, MondrianWrapper,
                         _conformal_quantile, one_per_lightpath_mask)
 from .censored import (TwoStageCQR, IntervalCensoredCQR,
-                       simulate_alarms, calibrate_lambda, fm_counts)
+                       simulate_alarms, calibrate_lambda, fm_counts,
+                       crc_lambda)
 
 RESULTS = Path(__file__).resolve().parents[1] / "results"
 CQR_KW: dict = {}   # set by --fast for smoke tests (smaller GBRs)
@@ -1108,6 +1109,217 @@ def e1_13(env, seeds, alpha):
                    "curve": curve}, env["is_real"])
 
 
+def _e1_8b_cell_crc(env, a, gm, gate_q, alpha_risk, alpha, budget):
+    """E1.8b alarm-moment lower-bound protocol at ONE cell, with the V1 gate
+    chosen by CRC instead of LTT (E1.14 step 3). Everything else is the
+    e1_8b construction verbatim: V1/V2 split at lightpath level, one
+    alarm-moment score per failing V2 lightpath (seeded pick), q_lo = raw
+    train-fit lower quantile head, test = report-only. The LB guarantee's
+    own level stays alpha (0.90 coverage target) and is a conformal
+    (exchangeability) statement — only the GATE's risk certificate switches
+    from high-probability (LTT) to expectation-level (CRC)."""
+    tau = env["tau"]
+    test = env["test"]
+    Xte, yte = Xy(test)
+    V1, V2 = _v1v2_split(env["val"])
+    XV1, _ = Xy(V1); XV2, yV2 = Xy(V2)
+    tf1, tf2, tft = _t_fail_map(V1), _t_fail_map(V2), _t_fail_map(test)
+    lp1, lp2, lpt = _lp_of_map(V1), _lp_of_map(V2), _lp_of_map(test)
+    n1 = len(set(lp1.values()))
+    grid = np.arange(5, tau, 5, dtype=float)
+    gV1 = np.clip(gm.predict(XV1), 0, tau)
+    cal = crc_lambda(_series_by_traj(V1, gV1), tf1, grid,
+                     alpha_risk=alpha_risk, lightpath_of=lp1)
+    out = {"gate_q": gate_q, "alpha_risk": alpha_risk,
+           "gate_calibration": "CRC on V1 (lightpath Bernoullis)",
+           "n_lightpaths_V1": n1, "crc_V1": cal}
+    if not cal["certified"]:
+        out["certifiable"] = False
+        return out
+    lam = cal["lambda"]
+    out["certifiable"] = True
+
+    qlo_v2 = a.cqr.lo_m.predict(XV2)
+    qlo_te = a.cqr.lo_m.predict(Xte)
+    y_v2 = _series_by_traj(V2, yV2);   qlo2 = _series_by_traj(V2, qlo_v2)
+    y_te = _series_by_traj(test, yte); qlot = _series_by_traj(test, qlo_te)
+
+    def at_alarm(alarms, series):
+        res = {}
+        for tid, t_a in alarms.items():
+            if t_a is None:
+                continue
+            ts, vals = series[tid]
+            res[tid] = float(vals[np.where(ts == t_a)[0][0]])
+        return res
+
+    gV2 = np.clip(gm.predict(XV2), 0, tau)
+    al2 = simulate_alarms(_series_by_traj(V2, gV2), lam)
+    fail2 = {t: al2[t] for t in al2 if not np.isnan(tf2[t])}
+    qlo_at2 = at_alarm(fail2, qlo2); y_at2 = at_alarm(fail2, y_v2)
+    picked2, multi2 = _one_per_lightpath_pick(list(qlo_at2), lp2)
+    scores = np.array([qlo_at2[t] - y_at2[t] for t in picked2.values()])
+    n2 = len(scores)
+    qhat_side = _conformal_quantile(scores, alpha)
+
+    gTe = np.clip(gm.predict(Xte), 0, tau)
+    alt = simulate_alarms(_series_by_traj(test, gTe), lam)
+    failt = {t: alt[t] for t in alt if not np.isnan(tft[t])}
+    qlo_att = at_alarm(failt, qlot); y_att = at_alarm(failt, y_te)
+    tids_t = list(qlo_att)
+    lb = {t: max(qlo_att[t] - qhat_side, 0.0) for t in tids_t}
+    cov = np.array([y_att[t] >= lb[t] for t in tids_t], bool)
+    caught = np.array([failt[t] < tft[t] for t in tids_t], bool)
+    lbs = np.array([lb[t] for t in tids_t])
+    pickedt, multit = _one_per_lightpath_pick(tids_t, lpt)
+    cov_lp = np.array([y_att[t] >= lb[t] for t in pickedt.values()], bool)
+    out.update({
+        "lambda_V1": lam, "n_scores_V2": n2,
+        "n_V2_lightpaths_both_siblings_alarm": multi2,
+        "qhat_side": float(qhat_side),
+        "test_alarm_moment": {
+            "n_failing_alarms": len(tids_t),
+            "n_failing_lightpaths": len(pickedt),
+            "n_caught": int(caught.sum()),
+            "lb_coverage": float(cov_lp.mean()) if len(cov_lp) else None,
+            "lb_coverage_per_alarm": float(cov.mean()) if len(cov) else None,
+            "lb_coverage_target": 1 - alpha,
+            "LB_median": float(np.median(lbs)) if len(lbs) else None,
+            "LB_mean": float(lbs.mean()) if len(lbs) else None,
+            "LB_p95": float(np.percentile(lbs, 95)) if len(lbs) else None,
+            "frac_LB_gt_budget": float((lbs > budget).mean()) if len(lbs) else None,
+            "frac_LB_gt_budget_caught_only": (
+                float((lbs[caught] > budget).mean()) if caught.any() else None),
+        }})
+    return out
+
+
+def e1_14(env, seeds, alpha):
+    """E1.14 — CRC recovery experiment (v4; final experiment before the v5
+    rewrite). Question: does EXPECTATION-level certification (Conformal Risk
+    Control) recover a usable certified gate at n = 113 validation
+    lightpaths, where the HIGH-PROBABILITY LTT certificate (E1.10, v3)
+    could not?
+
+    Identical to E1.10 in every respect — same gate scores, same 3x3
+    (q x alpha_risk) grid, same lightpath-level false-migration counting on
+    the same grouped split — except the calibration inequality:
+        LTT:  largest lambda with CP-0.95-UCB(k, n) <= alpha_risk
+              [guarantee: P(FMR <= alpha_risk) >= 0.95]
+        CRC:  largest lambda with (k + 1) / (n + 1) <= alpha_risk
+              [guarantee: E[FMR] <= alpha_risk — see crc_lambda docstring]
+    Tolerated validation false migrations at n = 113: CRC k <= 10 / 4 / 0
+    at alpha_risk = 0.10 / 0.05 / 0.01, vs LTT's ~5 / ~1 / infeasible.
+
+    Step 3 of the task: if any CRC cell reaches miss <= 0.20, the E1.8b
+    alarm-moment-LB protocol is rerun at the best such cell with a
+    CRC-calibrated V1 gate (`e1_8b_crc_rerun` in the payload; lead-time
+    comparability is then judged from the numbers — running it is
+    informative even if the lead is poor, since vacuity would show
+    directly). If no cell is usable, that is reported plainly: the negative
+    result is then complete across BOTH guarantee semantics."""
+    from xgboost import XGBRegressor
+    s = seeds[0]
+    a, Xva = _fit_certified(env, s, alpha)
+    Xtr, ytr = Xy(env["train"]); Xte, yte = Xy(env["test"])
+    tau = env["tau"]
+    appr = ~env["train"]["censored"].to_numpy()
+    gate_kw = dict(n_estimators=CQR_KW.get("n_estimators", 200),
+                   max_depth=CQR_KW.get("max_depth", 4),
+                   learning_rate=0.05, subsample=0.9, random_state=s,
+                   tree_method="hist", device="cuda")
+    gates = {}
+    for q in (0.25, 0.50, 0.75):
+        if q == 0.50:
+            gates[q] = a.cqr.mid_m
+        else:
+            m = XGBRegressor(objective="reg:quantileerror", quantile_alpha=q,
+                             **gate_kw)
+            m.fit(np.asarray(Xtr)[appr], np.asarray(ytr, float)[appr])
+            gates[q] = m
+
+    grid = np.arange(5, tau, 5, dtype=float)
+    val_tf = _t_fail_map(env["val"]); test_tf = _t_fail_map(env["test"])
+    lp_val, lp_te = _lp_of_map(env["val"]), _lp_of_map(env["test"])
+    n_lp = len(set(lp_val.values()))
+    alpha_risks = (0.01, 0.05, 0.10)
+    budget = C.PREDECESSOR["iac_budget_s"]
+
+    rows = []
+    for q, gm in gates.items():
+        gv = np.clip(gm.predict(Xva), 0, tau)
+        gt_ = np.clip(gm.predict(Xte), 0, tau)
+        vs = _series_by_traj(env["val"], gv)
+        ts_ = _series_by_traj(env["test"], gt_)
+        # ascending cached walk (k monotone in lambda); stop once even the
+        # loosest CRC condition (alpha = max) is violated
+        cache = []
+        for lam in grid:
+            al = simulate_alarms(vs, lam)
+            k, nB = fm_counts(al, val_tf, lp_val)
+            cache.append((float(lam), k))
+            if (k + 1) / (nB + 1) > max(alpha_risks):
+                break
+        for ar in alpha_risks:
+            pick = None
+            for lam, k in cache:
+                if (k + 1) / (n_lp + 1) <= ar:
+                    pick = (lam, k)
+                else:
+                    break
+            if pick is None:
+                rows.append({"gate_q": q, "alpha_risk": ar,
+                             "certifiable": False})
+                continue
+            lam, k = pick
+            alarms_t = simulate_alarms(ts_, lam)
+            met = M.actuation_metrics(alarms_t, test_tf, budget)
+            k_te, n_te_lp = fm_counts(alarms_t, test_tf, lp_te)
+            rows.append({"gate_q": q, "alpha_risk": ar, "certifiable": True,
+                         "lambda": lam, "k_val": int(k),
+                         "fmr_val": k / n_lp,
+                         "crc_lhs": (k + 1) / (n_lp + 1),
+                         "false_migration_rate_lightpath": k_te / max(n_te_lp, 1),
+                         **met})
+
+    payload = {
+        "alpha": alpha,
+        "question": "does E[FMR]-level CRC certification recover a usable "
+                    "gate at n=113 val lightpaths where high-prob LTT "
+                    "(E1.10 v3) could not?",
+        "crc_condition": "(k+1)/(n+1) <= alpha_risk  (B=1 bounded monotone "
+                         "loss; see censored.crc_lambda docstring)",
+        "guarantee": "E[FMR] <= alpha_risk (expectation over joint "
+                     "calibration+test draw), NOT high-probability",
+        "n_val_lightpaths": n_lp,
+        "k_tolerated": {f"{ar}": int(np.floor(ar * (n_lp + 1) - 1))
+                        for ar in alpha_risks},
+        "fmr_counting": "one Bernoulli per val lightpath "
+                        "(alarm on any stable sibling) — v3 protocol",
+        "rows": rows,
+    }
+    if env["is_real"]:
+        try:  # side-by-side references (frozen v3)
+            e10 = json.loads((RESULTS / "e1.10" / "result.json").read_text())
+            payload["ltt_reference_rows_v3"] = e10["rows"]
+            payload["fixed_rule_reference"] = e10["fixed_rule_reference"]
+        except FileNotFoundError:
+            pass
+    usable = [r for r in rows if r.get("certifiable")
+              and r["miss_rate"] <= 0.20]
+    payload["usable_cells_miss_le_020"] = usable
+    if usable:
+        best = min(usable, key=lambda r: r["miss_rate"])
+        payload["e1_8b_crc_rerun"] = _e1_8b_cell_crc(
+            env, a, gates[best["gate_q"]], best["gate_q"],
+            best["alpha_risk"], alpha, budget)
+    else:
+        payload["e1_8b_crc_rerun"] = (
+            "skipped — no CRC cell reached miss <= 0.20; the negative "
+            "result is complete across both guarantee semantics")
+    save("e1.14", payload, env["is_real"])
+
+
 REGISTRY = {"e1.1": e1_1,
             "e1.2": lambda e, s, a: _sc(e, "sample", "e1.2", s, a),
             "e1.3": lambda e, s, a: _sc(e, "trajectory", "e1.3", s, a),
@@ -1115,6 +1327,7 @@ REGISTRY = {"e1.1": e1_1,
             "e1.7": lambda e, s, a: e1_7(e, s, a, args_alpha_risk=(0.15 if not e["is_real"] else C.RISK_ALPHA)),
             "e1.8": e1_8, "e1.8b": e1_8b, "e1.9": e1_9, "e1.10": e1_10,
             "e1.11": e1_11, "e1.12": e1_12, "e1.13": e1_13,
+            "e1.14": e1_14,
             "width_by_ttf": width_by_ttf}
 
 

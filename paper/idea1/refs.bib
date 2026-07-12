@@ -185,3 +185,66 @@
   journal = {arXiv preprint arXiv:2504.09310},
   year    = {2025}
 }
+
+% =============================================================================
+% Entity-leakage literature (added 2026-07-12 for the v5 rewrite; anchors the
+% lightpath-recurrence discovery section — concern-3 / results-freeze-v4).
+% =============================================================================
+
+% --- kapoor2023leakage -----------------------------------------------------
+% Audit trail: verified 2026-07-12 via web search (Patterns, Cell Press;
+% vol. 4, no. 9, art. 100804, published 2023-09-08; DOI confirmed by
+% multiple indexers incl. NSF PAR and Princeton's repository). Survey of
+% leakage across 17 fields / 294 affected papers — the general framing for
+% our recurrence finding.
+@article{kapoor2023leakage,
+  author  = {Kapoor, Sayash and Narayanan, Arvind},
+  title   = {Leakage and the Reproducibility Crisis in Machine-Learning-Based
+             Science},
+  journal = {Patterns},
+  volume  = {4},
+  number  = {9},
+  pages   = {100804},
+  year    = {2023},
+  doi     = {10.1016/j.patter.2023.100804}
+}
+
+% --- tampu2022leakage --------------------------------------------------------
+% Audit trail: arXiv:2202.12267; journal version verified 2026-07-12 via the
+% arXiv abs page journal-reference field (Scientific Data 9, 580 (2022),
+% DOI 10.1038/s41597-022-01618-6). The OCT per-subject-split inflation
+% study — the same entity-recurrence mechanism as our lightpath quadruples
+% (per-image splits leak subject identity; per-record splits leak lightpath
+% identity here).
+@article{tampu2022leakage,
+  author  = {Tampu, Iulian Emil and Eklund, Anders and Haj-Hosseini, Neda},
+  title   = {Inflation of Test Accuracy due to Data Leakage in Deep
+             Learning-Based Classification of {OCT} Images},
+  journal = {Scientific Data},
+  volume  = {9},
+  pages   = {580},
+  year    = {2022},
+  doi     = {10.1038/s41597-022-01618-6}
+}
+
+% --- joeres2025datasail --------------------------------------------------------
+% Audit trail: verified 2026-07-12 twice — FAU CRIS institutional record
+% (cris.fau.de/publications/340156472) and web search both give Nat. Commun.
+% 16, art. 3337 (2025), DOI 10.1038/s41467-025-58606-8. nature.com itself
+% redirects through the idp login gate (same paywall-fetch trap flagged in
+% HANDOFF for the predecessor — not trusted alone). NOTE: the published
+% title is "Data splitting to avoid information leakage with DataSAIL"
+% (the bioRxiv preprint 2023.11.15.566305 was titled "DataSAIL: Data
+% Splitting Against Information Leakage"); an Addendum exists at
+% Nat. Commun. 17, 1597 (2026), DOI 10.1038/s41467-025-67495-w.
+% Leakage-aware splitting tooling — positions our quadruple-grouped
+% splitter relative to general-purpose tools.
+@article{joeres2025datasail,
+  author  = {Joeres, Roman and Blumenthal, David B. and Kalinina, Olga V.},
+  title   = {Data Splitting to Avoid Information Leakage with {DataSAIL}},
+  journal = {Nature Communications},
+  volume  = {16},
+  pages   = {3337},
+  year    = {2025},
+  doi     = {10.1038/s41467-025-58606-8}
+}

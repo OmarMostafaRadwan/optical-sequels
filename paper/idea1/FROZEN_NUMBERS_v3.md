@@ -1,5 +1,48 @@
 # FROZEN_NUMBERS v3 — Idea 1, concern-3 remediation (leakage-free grouped split)
 
+## v4 addendum (tag `results-freeze-v4`, 2026-07-12) — E1.14 CRC recovery, additive only
+
+**Verdict: CRC PARTIALLY RESCUES** — the certified gate, not the lead-time
+guarantee. Source: results/e1.14/result.json (grouped split; every v3 number
+below is unchanged).
+
+CRC condition (k+1)/(n+1) ≤ α_risk (bounded monotone loss, B=1;
+`censored.crc_lambda`). Guarantee: **E[FMR] ≤ α_risk in expectation over
+calibration+test draws — NOT high-probability** (contrast LTT's
+P(FMR ≤ α) ≥ 0.95). Tolerated val false migrations at n=113: k ≤ 10/4/0 at
+α = 0.10/0.05/0.01 (LTT: ~5/~1/never).
+
+| q | α_risk | CRC λ (LTT λ) | miss (LTT miss) | lead s (LTT) | test FMR-lp |
+|---|---|---|---|---|---|
+| 0.25 | 0.01 | NO (NO) | — | — | — |
+| 0.25 | 0.05 | 15 (NO) | 0.305 (—) | 29.0 | 0.033 |
+| 0.25 | 0.10 | **55** (15) | **0.135** (0.305) | **79.4** (29.0) | **0.139** |
+| 0.50 | 0.01 | NO (NO) | — | — | — |
+| 0.50 | 0.05 | 25 (10) | 0.355 (0.720) | 27.6 (21.0) | 0.033 |
+| 0.50 | 0.10 | **75** (25) | **0.135** (0.355) | **73.5** (27.6) | **0.139** |
+| 0.75 | 0.01 | **10** (NO) | 0.940 (—) | 13.8 | 0.007 |
+| 0.75 | 0.05 | 40 (25) | 0.380 (0.645) | 29.5 (24.3) | 0.026 |
+| 0.75 | 0.10 | **110** (40) | **0.135** (0.380) | **73.6** (29.5) | **0.139** |
+
+Fixed rule: miss 0.135, lead 60.5 s. **All three CRC α=0.10 cells MATCH the
+fixed rule's miss exactly (0.135, same 173 catches) and BEAT its lead
+(73.5–79.4 vs 60.5 s), frac lead > 6.7 s = 0.994.** Honest caveats, print
+them together: (1) semantics — expectation-level only; (2) the realized test
+lightpath-FMR at those cells is 0.139 > 0.10 in this draw (n=151, 95%
+sampling CI ≈ [0.08, 0.20]) — consistent with E[FMR] ≤ 0.10 and a live
+illustration of what expectation certification does not promise
+per-deployment. α=0.01 becomes feasible (q=0.75, λ=10, k=0; needs n > 99)
+but useless (miss 0.94).
+
+**E1.8b-CRC rerun at (q=0.25, α=0.10) — lead-time guarantee NOT rescued:**
+V1 = 56 lightpaths → CRC λ=15 (k ≤ 4) → gate reverts to miss 0.305; LB
+median 0.0, **frac caught > 6.7 s = 3.6%** (leaky v2: 90.8%; v3 LTT: 0.0%);
+LB coverage 0.966 ≥ 0.90 (valid, vacuous). At n=113 lightpaths one can
+afford a usable expectation-certified gate OR the V1/V2 split an
+alarm-moment bound needs — not both.
+
+---
+
 **Freeze tag:** `results-freeze-v3` (2026-07-12). Supersedes v1/v2, whose
 numbers were computed on the trajectory-level split `split_seed42.json` and
 are invalidated by the lightpath-recurrence finding (see HANDOFF_STATE.md

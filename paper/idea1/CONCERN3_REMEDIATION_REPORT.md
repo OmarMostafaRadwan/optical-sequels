@@ -246,6 +246,53 @@ RF experiments (E1.1/E1.2/E1.3) are sklearn RandomForest (CPU, ~1 h each at 10
 seeds; kept identical to the predecessor for comparability). CQR/gate quantiles
 are XGBoost-CUDA.
 
+## 7b. E1.14 — CRC recovery experiment (v4 addendum, `results-freeze-v4`)
+
+**Verdict: CRC PARTIALLY RESCUES — the certified gate, not the lead-time
+guarantee.** [results/e1.14/result.json, grouped split, additive to v3]
+
+Setup: identical to E1.10 (same gates, same 3×3 grid, same lightpath
+Bernoullis); only the calibration inequality changes from LTT's
+Clopper–Pearson UCB (P(FMR ≤ α) ≥ 0.95) to CRC's (k+1)/(n+1) ≤ α
+(**E[FMR] ≤ α in expectation over calibration+test draws** — Angelopoulos
+et al., Conformal Risk Control; derivation in `censored.crc_lambda`).
+Tolerated k at n=113: 10/4/0 for α=0.10/0.05/0.01 vs LTT's ~5/~1/never.
+
+Readings (CRC vs v3-LTT in parentheses; fixed rule: miss 0.135, lead 60.5 s):
+- α=0.10: λ=55/75/110 (vs 15/25/40) → **miss 0.135 at all three quantiles —
+  exactly the fixed rule, same 173 catches — with lead 73.5–79.4 s, BETTER
+  than the fixed rule's 60.5 s**; frac lead > 6.7 s = 0.994.
+- α=0.05: λ=15/25/40 → miss 0.305/0.355/0.380 (better than LTT's
+  —/0.720/0.645 but far from the fixed rule).
+- α=0.01: feasible for the first time (q=0.75, λ=10, k=0; needs n > 99,
+  we have 113) but operationally useless (miss 0.94).
+- **Honest caveats that must travel with the headline:** the guarantee is
+  expectation-level, and the realized test lightpath-FMR at the α=0.10
+  cells is **0.139 > 0.10** in this single draw (n=151 test lightpaths,
+  95% sampling CI ≈ [0.08, 0.20]) — consistent with E[FMR] ≤ 0.10, and a
+  live demonstration of what expectation certification does not promise
+  per-deployment.
+
+E1.8b protocol rerun at the best CRC cell (q=0.25, α=0.10): the V1/V2
+lightpath split leaves 56 lightpaths for the gate → CRC certifies only λ=15
+there → miss reverts to 0.305 and the one-sided alarm-moment LB stays
+essentially vacuous: LB median 0.0, **frac caught > 6.7 s = 3.6%** (leaky
+v2: 90.8%; v3 LTT: 0.0%), LB coverage 0.966 (valid). **Sharp negative
+finding: at n=113 lightpaths you can afford a usable expectation-certified
+gate OR the V1/V2 split an alarm-moment bound needs — not both.**
+
+Updated verdict table:
+
+| contribution | v3 (LTT, honest split) | v4 (CRC, honest split) |
+|---|---|---|
+| #2 certified gate vs fixed rule | fails (best miss 0.305) | **matches miss 0.135, beats lead — expectation semantics, realized FMR 0.139 in this draw** |
+| #3 guaranteed lead > budget | fails (0.0%) | **still fails (3.6%)** |
+
+Literature anchors added to refs.bib (verified online 2026-07-12, audit
+comments in place): kapoor2023leakage (Patterns 4(9):100804),
+tampu2022leakage (Sci Data 9:580 — OCT per-subject inflation, arXiv
+2202.12267), joeres2025datasail (Nat Commun 16:3337 — DataSAIL).
+
 ## 8. Open decision (authorship — prose NOT touched)
 
 The draft cannot keep novelties #2 and #3 as stated. Honest options:

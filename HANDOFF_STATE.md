@@ -1,5 +1,45 @@
 # HANDOFF_STATE — session log (Fable 5, 2026-07-10)
 
+## ❄ UNFREEZE-ADDENDUM (2026-07-12, E1.14 CRC recovery → tag `results-freeze-v4`)
+
+**Additive only: `results/e1.14/result.json` (+ its embedded E1.8b-CRC
+rerun). Every v3 JSON is untouched.** Question answered: does
+EXPECTATION-level certification (Conformal Risk Control, ref
+angelopoulos2022crc) recover a usable certified gate at n=113 validation
+lightpaths, where high-probability LTT (v3) could not?
+
+**VERDICT: CRC PARTIALLY RESCUES.**
+- **Gate/frontier — rescued, with weaker semantics.** CRC condition
+  (k+1)/(n+1) ≤ α tolerates k ≤ 10/4/0 at α = 0.10/0.05/0.01 (vs LTT's
+  ~5/~1/never). At α_risk=0.10 all three gate quantiles certify λ = 55/75/110
+  and reach **miss 0.135 = the fixed rule exactly, with mean lead 73.5–79.4 s
+  BETTER than the fixed rule's 60.5 s** (frac lead > 6.7 s: 0.994).
+  Honest caveat printed with it: the guarantee is E[FMR] ≤ α over
+  calibration+test draws, NOT high-probability; the realized test
+  lightpath-FMR at these cells is **0.139 > 0.10** in this single draw
+  (n=151 test lightpaths, 95% sampling CI ≈ [0.08, 0.20] — consistent with
+  the expectation guarantee, and exactly what expectation-level
+  certification does not promise per-deployment). α_risk=0.01 becomes
+  FEASIBLE under CRC (q=0.75, λ=10, k=0 — needs n > 99, we have 113) but is
+  operationally useless (miss 0.94).
+- **Alarm-moment lead-time guarantee — NOT rescued.** E1.8b protocol rerun
+  at the best CRC cell (q=0.25, α=0.10): the V1/V2 lightpath split leaves
+  V1 = 56 lightpaths → CRC certifies only λ=15 there (k ≤ 4) → the gate
+  reverts to miss 0.305, and the one-sided LB stays essentially vacuous:
+  LB median 0.0, **frac caught > 6.7 s = 3.6%** (leaky v2: 90.8%; v3 LTT:
+  0.0%), LB coverage 0.966 (valid). Sharp finding for the paper: at n=113
+  lightpaths you can afford a usable expectation-certified gate OR the
+  V1/V2 split an alarm-moment bound needs — not both.
+- New calibrator: `censored.crc_lambda` — CRC inequality, derivation, and
+  the expectation-vs-high-probability semantics documented in the
+  docstring. E1.14 registered in the experiment CLI.
+- refs.bib: entity-leakage anchors added and verified online 2026-07-12
+  (kapoor2023leakage — Patterns 4(9):100804; tampu2022leakage — Sci Data
+  9:580, the OCT per-subject inflation study, arXiv 2202.12267;
+  joeres2025datasail — Nat Commun 16:3337, published title differs from the
+  bioRxiv preprint, addendum at 17:1597 (2026); all audit-trailed in
+  comments). No main.tex changes.
+
 ## 🔥 UNFREEZE (2026-07-12, concern-3 remediation → tag `results-freeze-v3`)
 
 **Reason: lightpath recurrence, verdict (b) — see the diagnostic section
