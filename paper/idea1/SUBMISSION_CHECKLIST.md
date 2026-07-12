@@ -8,8 +8,8 @@ by design — none of it changes a result.
 ## (a) Reference [1] — confirm against acceptance records
 
 - [ ] Confirm the author **ordering** of the predecessor entry
-      (`predecessor` in `refs.bib`, currently O. M. Ali, A. M. A. Radwan,
-      O. M. A. Radwan, M. M. Elsherbini) against the acceptance records.
+      (`predecessor` in `refs.bib`, currently O. M. Ali, O. M. A. Radwan,
+      A. M. A. Radwan, M. M. Elsherbini) against the acceptance records.
       O.M.A.R. is an author and will verify.
 - [ ] Fill **volume and article number** from the acceptance email
       (article s41598-026-52186-3) into the printed entry.
