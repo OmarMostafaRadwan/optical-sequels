@@ -2,40 +2,35 @@
   "alpha": 0.1,
   "B": 2000,
   "bootstrap_seed": 20260712,
-  "protocol": "seed-0 indicators; resample 604 test trajectories with replacement; percentile CI",
+  "protocol": "seed-0 indicators; resample test LIGHTPATHS with replacement (members enter together); percentile CI",
+  "n_test_lightpaths": 151,
+  "note": "e1.8b recommended cell not certifiable on this data \u2014 LB bootstrap skipped",
   "coverage": {
     "e1.2": {
-      "point": 0.8923878264751842,
+      "point": 0.897246818959744,
       "ci95_clustered_bootstrap": [
-        0.8775239973212292,
-        0.9057587060049112
+        0.8770028927003498,
+        0.9155518918818364
       ],
       "n_bootstrap_effective": 2000
     },
     "e1.3": {
-      "point": 0.9979369744772677,
+      "point": 0.9850379492521765,
       "ci95_clustered_bootstrap": [
-        0.9968856964803929,
-        0.9987891584195252
+        0.97146244140189,
+        0.9952397871865466
       ],
       "n_bootstrap_effective": 2000
     },
     "e1.4": {
-      "point": 0.9838808691122851,
+      "point": 0.9878004315797306,
       "ci95_clustered_bootstrap": [
-        0.9772260770890692,
-        0.9896047883027012
-      ],
-      "n_bootstrap_effective": 2000
-    },
-    "e1.8b_lb_recommended": {
-      "point": 0.9609756097560975,
-      "ci95_clustered_bootstrap": [
-        0.9321219587311365,
-        0.9851485148514851
+        0.9812815778703773,
+        0.9931970849765608
       ],
       "n_bootstrap_effective": 2000
     }
   },
-  "data": "REAL"
+  "data": "REAL",
+  "split": "split_grouped_seed42.json"
 }

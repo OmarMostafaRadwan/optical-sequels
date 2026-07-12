@@ -112,22 +112,51 @@ def simulate_alarms(upper_by_traj: dict, lam: float,
     return alarms
 
 
+def fm_counts(alarms: dict, t_fail: dict, lightpath_of: dict | None = None
+              ) -> tuple[int, int]:
+    """False-migration count k and Bernoulli count n.
+
+    lightpath_of None (legacy, pre-remediation): one Bernoulli per STABLE
+    trajectory. With lightpath_of (tid -> lightpath id; concern-3 fix): one
+    Bernoulli per LIGHTPATH, loss = 1{alarm fired on ANY of its stable-class
+    sibling trajectories} — sibling trajectories share plant and are not
+    independent Bernoullis, so n is the number of lightpaths. Lightpaths with
+    no stable sibling contribute a structural 0 (their loss cannot fire),
+    keeping the certified quantity 'P(false migration per lightpath)'."""
+    if lightpath_of is None:
+        stable = [t for t, tf in t_fail.items() if np.isnan(tf)]
+        k = sum(alarms.get(t) is not None for t in stable)
+        return k, len(stable)
+    groups: dict = {}
+    for t in t_fail:
+        groups.setdefault(lightpath_of[t], []).append(t)
+    k = sum(
+        any(np.isnan(t_fail[t]) and alarms.get(t) is not None for t in ts)
+        for ts in groups.values())
+    return k, len(groups)
+
+
 def calibrate_lambda(upper_by_traj_val: dict, t_fail_val: dict,
                      lam_grid: np.ndarray, alpha_risk: float = RISK_ALPHA,
-                     delta: float = 0.05) -> dict:
+                     delta: float = 0.05, lightpath_of: dict | None = None) -> dict:
     """LTT over monotone 1-D grid: pick the largest λ whose false-migration
-    rate on stable validation trajectories has a Clopper–Pearson upper bound
-    ≤ alpha_risk at confidence 1-delta."""
-    stable = [tid for tid, tf in t_fail_val.items() if np.isnan(tf)]
-    best = {"lambda": float(lam_grid.min()), "fmr_val": 0.0, "fmr_ucb": 0.0}
+    rate on validation has a Clopper–Pearson upper bound ≤ alpha_risk at
+    confidence 1-delta. Counting unit per `fm_counts`: stable trajectories
+    (legacy) or lightpaths (concern-3 primary protocol)."""
+    best = None
+    n = None
     for lam in np.sort(lam_grid):          # ascending; FMR monotone ↑ in λ
         alarms = simulate_alarms(upper_by_traj_val, lam)
-        k = sum(alarms[t] is not None for t in stable)
-        n = len(stable)
+        k, n = fm_counts(alarms, t_fail_val, lightpath_of)
         ucb = stats.beta.ppf(1 - delta, k + 1, n - k) if k < n else 1.0
         if ucb <= alpha_risk:
             best = {"lambda": float(lam), "fmr_val": k / max(n, 1),
-                    "fmr_ucb": float(ucb)}
+                    "fmr_ucb": float(ucb), "certified": True}
         else:
             break
+    if best is None:   # even the smallest λ violates — no fabricated pick
+        best = {"lambda": None, "fmr_val": None, "fmr_ucb": None,
+                "certified": False}
+    best["n_bernoulli"] = n
+    best["level"] = "lightpath" if lightpath_of is not None else "trajectory"
     return best

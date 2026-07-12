@@ -1,15 +1,14 @@
 {
-  "cell": {
+  "note": "concern-3 grouped split; Bonferroni over the 9-cell E1.10 grid",
+  "n_val_lightpaths": 113,
+  "best_certified_cell": {
     "gate_q": 0.25,
     "alpha_risk": 0.1,
-    "lambda": 70.0
+    "lambda": 15.0,
+    "k_false_migrations": 4,
+    "miss_rate": 0.305
   },
-  "n_stable_val": 302,
-  "k_false_migrations_val": 20,
-  "delta_marginal": 0.05,
-  "bound_marginal": 0.09477991244919413,
-  "delta_bonferroni_9cells": 0.005555555555555556,
-  "bound_bonferroni": 0.11129862704988969,
-  "exceeds_alpha_risk_budget": true,
-  "note": "CP bound arithmetic only; results/e1.10/result.json untouched"
+  "marginal_bound_delta_0.05": 0.0792,
+  "bonferroni_bound_delta_0.05_over_9": 0.1061,
+  "exceeds_budget_0.10": true
 }

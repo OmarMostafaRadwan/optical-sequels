@@ -40,7 +40,8 @@ def tab_frontier():
             continue
         rows.append(
             f"{r['gate_q']:.2f} & {r['alpha_risk']:.2f} & yes & {r['lambda']:.0f} & "
-            f"{f(r['certified_fmr_bound'],4)} & {f(r['false_migration_rate'],4)} & "
+            f"{f(r['certified_fmr_bound'],4)} & "
+            f"{f(r['false_migration_rate_lightpath'],4)} & "
             f"{f(r['miss_rate'],4)} & {r['n_caught']} & {r['lead_mean']:.1f} & "
             f"{f(r['frac_lead_gt_budget'],3)} \\\\")
     fr = e["fixed_rule_reference"]
@@ -48,8 +49,10 @@ def tab_frontier():
         "\\begin{table*}[!t]\n\\centering\n"
         "\\caption{Conservatism frontier: gate-score quantile $q$ $\\times$ risk "
         "budget $\\alpha_{\\mathrm{risk}}$. $\\lambda$ is LTT-calibrated on "
-        f"validation ($n_{{\\mathrm{{stable}}}}={e['n_stable_val']}$, "
-        "Clopper--Pearson 95\\%); operating characteristics are test-set. "
+        "validation with one false-migration Bernoulli per lightpath "
+        f"($n_{{\\mathrm{{lightpaths}}}}={e['n_val_lightpaths']}$, "
+        "Clopper--Pearson 95\\%); operating characteristics are test-set, and "
+        "the empirical FMR is the matching lightpath-level rate. "
         "Fixed 60-s reference rule (uncertified): miss rate "
         f"{fr['miss_rate']:.4f}, mean lead {fr['lead_mean']:.1f}\\,s. "
         "}\n"
@@ -66,17 +69,32 @@ def tab_frontier():
 # ---- Table: guaranteed lead time (E1.8b + E1.8 naive baseline) ---------------
 def tab_guaranteed_lead():
     e8, e8b = load("e1.8"), load("e1.8b")
-    boot = load("e1.12")["coverage"]["e1.8b_lb_recommended"]["ci95_clustered_bootstrap"]
-    g = e8["guaranteed_lead"]
-    rows = [
-        "symmetric (E1.8) & full-val $\\lambda$ & 0.50 & 0.05 & 40 & --- & "
-        f"{g['median']:.1f} & {f(g['frac_gt_budget'],3)} & --- & {e8['n_caught']} \\\\"
-        "\n\\midrule"
-    ]
+    # LB bootstrap CI exists only if the recommended cell is certifiable
+    # (concern-3 grouped split: it is not — key absent, so no bracketed CI)
+    boot = load("e1.12")["coverage"].get("e1.8b_lb_recommended", {}).get(
+        "ci95_clustered_bootstrap")
+    if e8.get("certifiable") is False:
+        rows = ["symmetric (E1.8) & full-val $\\lambda$ & 0.50 & 0.05 & "
+                "\\multicolumn{6}{c}{not certifiable} \\\\\n\\midrule"]
+    else:
+        g = e8["guaranteed_lead"]
+        rows = [
+            "symmetric (E1.8) & full-val $\\lambda$ & 0.50 & 0.05 & "
+            f"{e8['lambda']:.0f} & --- & "
+            f"{g['median']:.1f} & {f(g['frac_gt_budget'],3)} & --- & {e8['n_caught']} \\\\"
+            "\n\\midrule"
+        ]
     for c in e8b["cells"]:
+        if not c.get("certifiable"):
+            rows.append(
+                f"alarm-moment (E1.8b) & V1/V2 & {c['gate_q']:.2f} & "
+                f"{c['alpha_risk']:.2f} & \\multicolumn{{6}}{{c}}{{not "
+                f"certifiable at $n_{{\\mathrm{{lightpaths}}}}="
+                f"{c['n_lightpaths_V1']}$}} \\\\")
+            continue
         t = c["test_alarm_moment"]
         cov = f(t["lb_coverage"], 3)
-        if c["gate_q"] == 0.25 and c["alpha_risk"] == 0.10:
+        if boot and c["gate_q"] == 0.25 and c["alpha_risk"] == 0.10:
             cov += f" [{f(boot[0],3)}, {f(boot[1],3)}]"
         rows.append(
             f"alarm-moment (E1.8b) & V1/V2 & {c['gate_q']:.2f} & "
@@ -87,9 +105,11 @@ def tab_guaranteed_lead():
         "\\begin{table*}[!t]\n\\centering\n"
         "\\caption{Guaranteed lead time at alarm moments (bound level "
         "$1-\\alpha=0.90$). The symmetric-interval bound is vacuous; the "
-        "alarm-moment one-sided bound (V1/V2 protocol) restores the guarantee. "
-        "LB coverage target $\\geq 0.90$; the bracketed interval is the 95\\% "
-        "trajectory-clustered bootstrap CI for the recommended cell. Rows are "
+        "alarm-moment one-sided bound (V1/V2 protocol, lightpath-level) "
+        "restores the guarantee. "
+        "LB coverage is the guarantee-matched per-lightpath rate, target "
+        "$\\geq 0.90$; the bracketed interval is the 95\\% "
+        "lightpath-clustered bootstrap CI for the recommended cell. Rows are "
         "not directly comparable across protocols; see "
         "Sec.~\\ref{sec:coupling}.}\n"
         "\\label{tab:lead}\n"

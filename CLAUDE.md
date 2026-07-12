@@ -2,8 +2,16 @@
 
 1. Read `Q1_SEQUEL_MASTER_PLAN.md` before any task. This repo executes **Idea 1**
    (conformal time-to-failure prediction, plan §3).
-2. Follow the frozen conventions in plan §2.2 (seed=42 trajectory-level splits,
-   thresholds 15/18 dB, τ=900, persistence=3, multi-seed CIs). Never change them.
+2. Follow the frozen conventions in plan §2.2 (seed=42 splits, thresholds
+   15/18 dB, τ=900, persistence=3, multi-seed CIs). Never change them.
+   AMENDMENT (2026-07-12, concern-3 remediation — see HANDOFF_STATE.md
+   unfreeze): the benchmark instantiates the same 756 lightpaths once per
+   class (quadruple 4k..4k+3 = one lightpath), so the canonical split is now
+   the lightpath-grouped `splits/split_grouped_seed42.json`; conformal
+   calibration draws one trajectory per lightpath (primary protocol), LTT
+   counts false migrations per lightpath, and bootstrap CIs resample
+   lightpaths. The old `split_seed42.json` survives ONLY as the E1.1
+   comparability bridge (`--oldsplit`).
 3. Follow the working protocols in plan §8. Never fabricate a metric or citation.
    Unverified numbers are marked `[PLACEHOLDER]`.
 4. The predecessor repo is not usable for a code diff. `common/features.py` and

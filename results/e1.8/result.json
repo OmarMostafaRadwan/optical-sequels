@@ -1,15 +1,15 @@
 {
   "alpha_risk": 0.05,
-  "lambda": 40.0,
+  "lambda": 10.0,
   "actuation": {
-    "false_migration_rate": 0.035175879396984924,
-    "miss_rate": 0.13106796116504854,
-    "n_caught": 179,
-    "lead_mean": 33.98324022346369,
-    "lead_p5": 4.0,
-    "frac_lead_gt_budget": 0.9162011173184358
+    "false_migration_rate": 0.0049504950495049506,
+    "miss_rate": 0.72,
+    "n_caught": 56,
+    "lead_mean": 20.964285714285715,
+    "lead_p5": 2.0,
+    "frac_lead_gt_budget": 0.8392857142857143
   },
-  "n_caught": 179,
+  "n_caught": 56,
   "guaranteed_lead": {
     "frac_gt_budget": 0.0,
     "mean": 0.0,
@@ -17,11 +17,12 @@
     "p5": 0.0
   },
   "empirical_lead": {
-    "frac_gt_budget": 0.9162011173184358,
-    "mean": 33.98324022346369,
-    "median": 27.0,
-    "p5": 4.0
+    "frac_gt_budget": 0.8392857142857143,
+    "mean": 20.964285714285715,
+    "median": 16.5,
+    "p5": 2.0
   },
   "guaranteed_leq_true_frac": 1.0,
-  "data": "REAL"
+  "data": "REAL",
+  "split": "split_grouped_seed42.json"
 }

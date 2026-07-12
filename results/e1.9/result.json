@@ -2,41 +2,41 @@
   "alpha": 0.1,
   "real_in_domain": {
     "raw": {
-      "coverage": 0.9838808691122851,
-      "mean_width": 536.7851899075999,
-      "median_width": 579.4531860351562,
+      "coverage": 0.9878004315797306,
+      "mean_width": 610.3019823160561,
+      "median_width": 669.9879455566406,
       "n": 537560
     },
     "clipped_to_tau_eval": {
-      "coverage": 0.9838808691122851,
-      "mean_width": 492.88547387037596,
-      "median_width": 542.755859375,
+      "coverage": 0.9878004315797306,
+      "mean_width": 524.4302614720984,
+      "median_width": 600.2021179199219,
       "n": 537560
     },
     "approaching_only_raw": {
-      "coverage": 0.9527380822515545,
-      "mean_width": 845.9051387860313,
-      "median_width": 967.2989311218262,
-      "n": 183340
+      "coverage": 0.9631573033707865,
+      "mean_width": 938.0452436241835,
+      "median_width": 1039.5716552734375,
+      "n": 178000
     }
   },
   "real_to_synth": {
     "raw": {
-      "coverage": 0.25420258620689656,
-      "mean_width": 599.470392010438,
-      "median_width": 484.18524169921875,
+      "coverage": 0.2685883620689655,
+      "mean_width": 657.5277487960356,
+      "median_width": 540.9933776855469,
       "n": 18560
     },
     "clipped_to_tau_eval": {
-      "coverage": 0.7717133620689656,
-      "mean_width": 83.21587724069069,
+      "coverage": 0.7845905172413793,
+      "mean_width": 86.10050031933291,
       "median_width": 0.0,
       "n": 18560
     },
     "approaching_only_raw": {
-      "coverage": 0.4961950059453032,
-      "mean_width": 764.49975966999,
-      "median_width": 899.3088684082031,
+      "coverage": 0.5246135552913198,
+      "mean_width": 825.6103719813361,
+      "median_width": 958.050048828125,
       "n": 8410
     }
   },
@@ -62,23 +62,24 @@
   },
   "synth_to_real": {
     "raw": {
-      "coverage": 0.2743898355532406,
-      "mean_width": 405.4794170548602,
-      "median_width": 429.8175277709961,
+      "coverage": 0.2830121288786368,
+      "mean_width": 407.44616464217756,
+      "median_width": 432.402645111084,
       "n": 537560
     },
     "clipped_to_tau_eval": {
-      "coverage": 0.2743898355532406,
-      "mean_width": 366.4116844472169,
+      "coverage": 0.2830121288786368,
+      "mean_width": 366.69166917900964,
       "median_width": 398.0004577636719,
       "n": 537560
     },
     "approaching_only_raw": {
-      "coverage": 0.8045216537580452,
-      "mean_width": 471.42848302286274,
-      "median_width": 494.9689712524414,
-      "n": 183340
+      "coverage": 0.8546966292134831,
+      "mean_width": 476.47192916090034,
+      "median_width": 496.00091552734375,
+      "n": 178000
     }
   },
-  "data": "REAL"
+  "data": "REAL",
+  "split": "split_grouped_seed42.json"
 }

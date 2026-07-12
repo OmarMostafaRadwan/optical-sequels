@@ -172,6 +172,8 @@ def f6():
     rows = [("naive symmetric bound\n(E1.8, q=0.50, α_risk=0.05)",
              dict(p5=0.0, median=0.0, mean=0.0, p95=0.0), 0.0)]
     for c in e8b["cells"]:
+        if not c.get("certifiable"):
+            continue                        # lightpath-level LTT: thin cells
         lb = c["test_alarm_moment"]["LB"]
         rows.append((f"alarm-moment LB\nq={c['gate_q']:.2f}, α_risk={c['alpha_risk']:.2f}",
                      lb, c["test_alarm_moment"]["frac_LB_gt_budget_caught_only"]))
@@ -232,8 +234,21 @@ def f2():
         from common.data_loader import load_real
 
         e8b = load("e1.8b")
-        cell = next(c for c in e8b["cells"]
-                    if c["gate_q"] == 0.25 and c["alpha_risk"] == 0.10)
+        cell = next((c for c in e8b["cells"] if c["gate_q"] == 0.25
+                     and c["alpha_risk"] == 0.10 and c.get("certifiable")), None)
+        if cell is None:
+            # concern-3 grouped split: the recommended cell is no longer
+            # certifiable and every certifiable cell's alarm-moment lower
+            # bound is vacuous (frac caught > budget = 0). The fan plot's
+            # premise (a guaranteed region clearing the 6.7 s budget) no
+            # longer holds, so regenerating it would misrepresent the result.
+            # Skip until the actuation section is rescoped (see
+            # FROZEN_NUMBERS_v3.md / SESSION_v3_TRAINING_OUTPUTS.md).
+            print("[figs] F2 SKIPPED — recommended cell (q=0.25, a_risk=0.10) "
+                  "not certifiable on the grouped split; alarm-moment bound "
+                  "vacuous. Superseded pending actuation rescope.",
+                  file=sys.stderr)
+            return
         lam, qhat_side = cell["lambda_V1"], cell["qhat_side"]
 
         env = prepare()

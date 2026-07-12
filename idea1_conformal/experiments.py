@@ -13,10 +13,22 @@ Usage:
     python -m idea1_conformal.experiments e1.10         # (q, alpha_risk) conservatism frontier
     python -m idea1_conformal.experiments width_by_ttf  # NLI-vs-EDFA width diagnostic (Discussion)
     python -m idea1_conformal.experiments all
-Options: --seeds N (default from config), --alpha A, --synthetic (force synthetic)
+Options: --seeds N (default from config), --alpha A, --synthetic (force synthetic),
+         --oldsplit (ungrouped predecessor-protocol split; comparability
+         bridge ONLY — results saved with an _oldsplit suffix)
 
 Each experiment writes results/<exp>/result.json. On synthetic fallback the JSON
 is tagged {"data": "SYNTHETIC-SMOKE-TEST"} and must never enter the paper.
+
+CONCERN-3 REMEDIATION (2026-07-12; see HANDOFF_STATE.md unfreeze entry):
+the benchmark instantiates the same 756 lightpaths once per class
+(quadruple 4k..4k+3 = one lightpath). Consequences implemented here:
+  * default split is the lightpath-grouped split_grouped_seed42.json;
+  * conformal calibration draws ONE trajectory per calibration lightpath
+    (primary protocol; all-trajectory variant reported as robustness);
+  * LTT counts false migrations per LIGHTPATH (any stable sibling alarms);
+  * E1.8b splits V1/V2 by lightpath and keeps one alarm score per failing
+    lightpath; e1.12 bootstraps lightpaths, not trajectories.
 """
 from __future__ import annotations
 import argparse, json, sys
@@ -31,24 +43,52 @@ from common.features import build_features, FEATURE_NAMES
 from common.splits import load_or_make, partition
 from common.censoring import add_targets
 from common import metrics as M
-from .conformal import SplitConformal, CQR, MondrianWrapper, _conformal_quantile
+from .conformal import (SplitConformal, CQR, MondrianWrapper,
+                        _conformal_quantile, one_per_lightpath_mask)
 from .censored import (TwoStageCQR, IntervalCensoredCQR,
-                       simulate_alarms, calibrate_lambda)
+                       simulate_alarms, calibrate_lambda, fm_counts)
 
 RESULTS = Path(__file__).resolve().parents[1] / "results"
 CQR_KW: dict = {}   # set by --fast for smoke tests (smaller GBRs)
+SAVE_SUFFIX = ""    # "_oldsplit" for the comparability-bridge run
+RUN_META: dict = {}  # split provenance, stamped into every result JSON
 
 
 # --------------------------- shared prep -------------------------------------
-def prepare(force_synth=False):
+def prepare(force_synth=False, oldsplit=False):
     df, is_real = load(prefer_real=not force_synth,
                        n_per_class=80, T=300, seed=7)
     tau = C.TAU_REAL if is_real else C.TAU_SYNTH
     feat = add_targets(df, build_features(df), tau)
-    name = "split_seed42.json" if is_real else "split_seed42_synth.json"
-    assign = load_or_make(feat, persist_name=name)
+    if is_real:
+        # quadruple 4k..4k+3 = one lightpath (verified layout, HANDOFF 2026-07-12)
+        feat["lightpath_id"] = feat["trajectory_id"] // 4
+        if oldsplit:
+            name, grouped = "split_seed42.json", False
+        else:
+            name, grouped = "split_grouped_seed42.json", True
+    else:
+        # synthetic trajectories are independently generated — no recurrence;
+        # every trajectory is its own lightpath and the clustered protocols
+        # reduce to the plain trajectory-level ones
+        feat["lightpath_id"] = feat["trajectory_id"]
+        name, grouped = "split_seed42_synth.json", False
+    assign = load_or_make(feat, persist_name=name, grouped=grouped)
     tr, va, te = partition(feat, assign)
-    return dict(train=tr, val=va, test=te, tau=tau, is_real=is_real)
+    return dict(train=tr, val=va, test=te, tau=tau, is_real=is_real,
+                split_name=name)
+
+
+def _cal_draw(part):
+    """PRIMARY calibration set (concern-3): one trajectory per lightpath."""
+    m = one_per_lightpath_mask(part["trajectory_id"].to_numpy(),
+                               part["lightpath_id"].to_numpy())
+    return part[m].reset_index(drop=True)
+
+
+def _lp_of_map(part):
+    g = part.groupby("trajectory_id")["lightpath_id"].first()
+    return {int(k): int(v) for k, v in g.items()}
 
 
 def Xy(part):
@@ -64,7 +104,8 @@ def fit_rf(Xtr, ytr, seed):
 
 def save(exp, payload, is_real):
     payload["data"] = "REAL" if is_real else "SYNTHETIC-SMOKE-TEST"
-    d = RESULTS / exp
+    payload.update(RUN_META)                 # split provenance
+    d = RESULTS / (exp + SAVE_SUFFIX)
     d.mkdir(parents=True, exist_ok=True)
     (d / "result.json").write_text(json.dumps(payload, indent=2, default=float))
     print(json.dumps(payload, indent=2, default=float))
@@ -90,30 +131,57 @@ def e1_1(env, seeds, alpha):
 
 
 def _sc(env, level, exp, seeds, alpha):
+    """E1.2 (sample-level, deliberately naive: calibrates on ALL val samples)
+    vs E1.3 (trajectory-level; primary = one trajectory per lightpath,
+    all-trajectory reported as robustness)."""
     Xtr, ytr = Xy(env["train"]); Xva, yva = Xy(env["val"])
     Xte, yte = Xy(env["test"])
-    covs, widths = [], []
+    tva = env["val"]["trajectory_id"].to_numpy()
+    cal = _cal_draw(env["val"]) if level == "trajectory" else env["val"]
+    Xcal, ycal = Xy(cal)
+    tcal = cal["trajectory_id"].to_numpy()
+    covs, widths, covs_r, widths_r = [], [], [], []
     for s in seeds:
-        sc = SplitConformal(fit_rf(Xtr, ytr, s), alpha, level=level)
-        sc.calibrate(Xva, yva, env["val"]["trajectory_id"].to_numpy())
+        rf = fit_rf(Xtr, ytr, s)
+        sc = SplitConformal(rf, alpha, level=level)
+        sc.calibrate(Xcal, ycal, tcal)
         lo, hi, _ = sc.predict_interval(Xte)
         cw = M.coverage_width(yte, lo, hi)
         covs.append(cw["coverage"]); widths.append(cw["mean_width"])
-    save(exp, {"alpha": alpha, "level": level,
+        if level == "trajectory":            # robustness: all-trajectory cal
+            sc_r = SplitConformal(rf, alpha, level=level)
+            sc_r.calibrate(Xva, yva, tva)
+            lo, hi, _ = sc_r.predict_interval(Xte)
+            cw = M.coverage_width(yte, lo, hi)
+            covs_r.append(cw["coverage"]); widths_r.append(cw["mean_width"])
+    payload = {"alpha": alpha, "level": level,
+               "calibration": ("one_per_lightpath" if level == "trajectory"
+                               else "all_samples_naive"),
+               "n_cal_trajectories": int(cal["trajectory_id"].nunique()),
                "coverage_mean_ci": M.ci95(covs),
-               "width_mean_ci": M.ci95(widths)}, env["is_real"])
+               "width_mean_ci": M.ci95(widths)}
+    if level == "trajectory":
+        payload["robustness_all_trajectory"] = {
+            "coverage_mean_ci": M.ci95(covs_r),
+            "width_mean_ci": M.ci95(widths_r)}
+    save(exp, payload, env["is_real"])
 
 
 def e1_4(env, seeds, alpha):
     Xtr, ytr = Xy(env["train"]); Xva, yva = Xy(env["val"])
     Xte, yte = Xy(env["test"])
     tau = env["tau"]
+    cal = _cal_draw(env["val"])              # primary: one traj per lightpath
+    Xcal, ycal = Xy(cal)
+    tcal = cal["trajectory_id"].to_numpy()
+    tva = env["val"]["trajectory_id"].to_numpy()
     covs, widths, covs_c, widths_c = [], [], [], []
+    covs_r, widths_r = [], []                # robustness: all-trajectory cal
     cross_frac, cross_max, final_cross_frac = [], [], []
     by_class = by_class_clipped = None
     for s in seeds:
         cqr = CQR(alpha=alpha, seed=s, **CQR_KW).fit(Xtr, ytr)
-        cqr.calibrate(Xva, yva, env["val"]["trajectory_id"].to_numpy())
+        cqr.calibrate(Xcal, ycal, tcal)
         lo, hi, _ = cqr.predict_interval(Xte)
         # (a) quantile-crossing diagnostics: raw learner heads (pre-conformal)
         # and final conformalized intervals
@@ -133,11 +201,22 @@ def e1_4(env, seeds, alpha):
                                        env["test"]["class"].to_numpy())
         by_class_clipped = M.coverage_by_group(yte, lo_c, hi_c,
                                                env["test"]["class"].to_numpy())
+        cqr_r = CQR.__new__(CQR)             # share fitted learners
+        cqr_r.__dict__.update(cqr.__dict__)
+        cqr_r.calibrate(Xva, yva, tva)
+        lo_r, hi_r, _ = cqr_r.predict_interval(Xte)
+        cw_r = M.coverage_width(yte, np.clip(lo_r, 0, tau), np.clip(hi_r, 0, tau))
+        covs_r.append(cw_r["coverage"]); widths_r.append(cw_r["mean_width"])
     save("e1.4", {"alpha": alpha,
+                  "calibration": "one_per_lightpath",
+                  "n_cal_trajectories": int(cal["trajectory_id"].nunique()),
                   "coverage_mean_ci": M.ci95(covs),
                   "width_mean_ci": M.ci95(widths),
                   "coverage_clipped_mean_ci": M.ci95(covs_c),
                   "width_clipped_mean_ci": M.ci95(widths_c),
+                  "robustness_all_trajectory_clipped": {
+                      "coverage_mean_ci": M.ci95(covs_r),
+                      "width_mean_ci": M.ci95(widths_r)},
                   "quantile_crossing": {
                       "head_crossing_frac_mean": float(np.mean(cross_frac)),
                       "head_crossing_max_gap_s": float(np.max(cross_max)),
@@ -152,28 +231,47 @@ def e1_5(env, seeds, alpha):
     ctr = env["train"]["censored"].to_numpy()
     cva = env["val"]["censored"].to_numpy()
     tva = env["val"]["trajectory_id"].to_numpy()
+    cal = _cal_draw(env["val"])              # primary: one traj per lightpath
+    Xcal, ycal = Xy(cal)
+    ccal = cal["censored"].to_numpy()
+    tcal = cal["trajectory_id"].to_numpy()
     s = seeds[0]
     tau = env["tau"]
+
+    def eval_two(model, is_a):
+        lo, hi = (model.predict_interval(Xte)[:2])
+        res = M.coverage_width(yte, lo, hi)
+        res_c = M.coverage_width(yte, np.clip(lo, 0, tau), np.clip(hi, 0, tau))
+        assert res_c["coverage"] >= res["coverage"] - 1e-12
+        return res, res_c
+
     # Treatment A (its intervals are already in-domain by construction;
     # clipped numbers reported anyway for symmetry with B)
     a = TwoStageCQR(tau, alpha, seed=s, **CQR_KW).fit(Xtr, ytr, ctr)
-    a.calibrate(Xva, yva, cva, tva)
-    lo, hi, _, _, _ = a.predict_interval(Xte)
-    resA = M.coverage_width(yte, lo, hi)
+    a.calibrate(Xcal, ycal, ccal, tcal)
+    resA, resA_c = eval_two(a, True)
     resA["stage1_val_err"] = a.stage1_val_err_
-    resA_c = M.coverage_width(yte, np.clip(lo, 0, tau), np.clip(hi, 0, tau))
-    assert resA_c["coverage"] >= resA["coverage"] - 1e-12
+    a.calibrate(Xva, yva, cva, tva)          # robustness: all trajectories
+    resA_r, resA_rc = eval_two(a, True)
+    resA_r["stage1_val_err"] = a.stage1_val_err_
     # Treatment B
     b = IntervalCensoredCQR(alpha=alpha, seed=s, **CQR_KW).fit(Xtr, ytr)
-    b.calibrate(Xva, yva, cva, tau, tva)
-    lo, hi, _ = b.predict_interval(Xte)
-    resB = M.coverage_width(yte, lo, hi)
-    resB_c = M.coverage_width(yte, np.clip(lo, 0, tau), np.clip(hi, 0, tau))
-    assert resB_c["coverage"] >= resB["coverage"] - 1e-12
-    save("e1.5", {"alpha": alpha, "treatment_A_two_stage": resA,
+    b.calibrate(Xcal, ycal, ccal, tau, tcal)
+    resB, resB_c = eval_two(b, False)
+    b.calibrate(Xva, yva, cva, tau, tva)     # robustness
+    resB_r, resB_rc = eval_two(b, False)
+    save("e1.5", {"alpha": alpha,
+                  "calibration": "one_per_lightpath",
+                  "n_cal_trajectories": int(cal["trajectory_id"].nunique()),
+                  "treatment_A_two_stage": resA,
                   "treatment_A_clipped": resA_c,
                   "treatment_B_interval_censored": resB,
-                  "treatment_B_clipped": resB_c}, env["is_real"])
+                  "treatment_B_clipped": resB_c,
+                  "robustness_all_trajectory": {
+                      "treatment_A_two_stage": resA_r,
+                      "treatment_A_clipped": resA_rc,
+                      "treatment_B_interval_censored": resB_r,
+                      "treatment_B_clipped": resB_rc}}, env["is_real"])
 
 
 def e1_6(env, seeds, alpha):
@@ -197,6 +295,11 @@ def e1_6(env, seeds, alpha):
     assert ov_c["coverage"] >= ov["coverage"] - 1e-12
     gap = shared.lo_m.predict(Xte) - shared.hi_m.predict(Xte)
     save("e1.6", {"alpha": alpha,
+                  # Mondrian needs NO one-per-lightpath draw: each class holds
+                  # exactly one trajectory per lightpath by the dataset's own
+                  # quadruple structure, so per-class calibration scores are
+                  # already one-per-lightpath (i.i.d. across lightpaths)
+                  "calibration": "per_class_is_one_per_lightpath_by_construction",
                   "by_class": M.coverage_by_group(
                       yte, lo, hi, env["test"]["class"].to_numpy()),
                   "by_class_clipped": M.coverage_by_group(
@@ -234,38 +337,54 @@ def e1_7(env, seeds, alpha, args_alpha_risk=C.RISK_ALPHA):
     s = seeds[0]
     a = TwoStageCQR(env["tau"], alpha, seed=s, **CQR_KW).fit(
         Xtr, ytr, env["train"]["censored"].to_numpy())
-    a.calibrate(Xva, yva, env["val"]["censored"].to_numpy(),
-                env["val"]["trajectory_id"].to_numpy())
-    lo_v, hi_v, midv, _, _ = a.predict_interval(Xva)
+    cal_set = _cal_draw(env["val"])          # conformal calibration: primary
+    a.calibrate(*Xy(cal_set), cal_set["censored"].to_numpy(),
+                cal_set["trajectory_id"].to_numpy())
     qhi_v = np.clip(a.cqr.mid_m.predict(Xva), 0, env["tau"])  # gate score: median quantile (LTT certifies FMR regardless of score choice)
     lo_t, hi_t, mid_t, _, _ = a.predict_interval(Xte)
     qhi_t = np.clip(a.cqr.mid_m.predict(Xte), 0, env["tau"])
 
     grid = np.arange(5, env["tau"], 5, dtype=float)
-    cal = calibrate_lambda(_upper_by_traj(env["val"], lo_v, qhi_v),
-                           _t_fail_map(env["val"]), grid, alpha_risk=args_alpha_risk)
-    alarms = simulate_alarms(_upper_by_traj(env["test"], lo_t, qhi_t),
-                             cal["lambda"])
-    certified = M.actuation_metrics(alarms, _t_fail_map(env["test"]),
-                                    C.PREDECESSOR["iac_budget_s"])
+    lp_val, lp_te = _lp_of_map(env["val"]), _lp_of_map(env["test"])
+    cal = calibrate_lambda(_series_by_traj(env["val"], qhi_v),
+                           _t_fail_map(env["val"]), grid,
+                           alpha_risk=args_alpha_risk, lightpath_of=lp_val)
+    tf_te = _t_fail_map(env["test"])
+    payload = {"alpha_risk": args_alpha_risk,
+               "gate_score": "median_quantile_q50",
+               "fmr_counting": "one Bernoulli per val lightpath "
+                               "(alarm on any stable sibling)",
+               "lambda_calibration": cal}
+    if cal["certified"]:
+        alarms = simulate_alarms(_series_by_traj(env["test"], qhi_t),
+                                 cal["lambda"])
+        certified = M.actuation_metrics(alarms, tf_te,
+                                        C.PREDECESSOR["iac_budget_s"])
+        k, n = fm_counts(alarms, tf_te, lp_te)
+        certified["false_migration_rate_lightpath"] = k / max(n, 1)
+        certified["n_test_lightpaths"] = n
+        payload["certified_rule_test"] = certified
     # predecessor-style fixed rule on POINT prediction, for the core table
-    fixed = simulate_alarms(_upper_by_traj(env["test"], mid_t, mid_t),
-                            C.TTF_ALERT_S)
-    baseline = M.actuation_metrics(fixed, _t_fail_map(env["test"]),
-                                   C.PREDECESSOR["iac_budget_s"])
-    save("e1.7", {"alpha_risk": args_alpha_risk, "gate_score": "median_quantile_q50", "lambda_calibration": cal,
-                  "certified_rule_test": certified,
-                  "fixed_60s_point_rule_test": baseline}, env["is_real"])
+    fixed = simulate_alarms(_series_by_traj(env["test"], mid_t), C.TTF_ALERT_S)
+    baseline = M.actuation_metrics(fixed, tf_te, C.PREDECESSOR["iac_budget_s"])
+    k, n = fm_counts(fixed, tf_te, lp_te)
+    baseline["false_migration_rate_lightpath"] = k / max(n, 1)
+    payload["fixed_60s_point_rule_test"] = baseline
+    save("e1.7", payload, env["is_real"])
 
 
 def _fit_certified(env, seed, alpha):
     """Shared E1.7-style certified pipeline: TwoStageCQR fit on train,
-    conformal-calibrated on val. Nothing here touches test."""
-    Xtr, ytr = Xy(env["train"]); Xva, yva = Xy(env["val"])
+    conformal-calibrated on the PRIMARY one-per-lightpath draw of val.
+    Returns (model, X_val_FULL) — gate scores for LTT must be computed on
+    ALL validation trajectories, only the conformal calibration is drawn.
+    Nothing here touches test."""
+    Xtr, ytr = Xy(env["train"]); Xva, _ = Xy(env["val"])
     a = TwoStageCQR(env["tau"], alpha, seed=seed, **CQR_KW).fit(
         Xtr, ytr, env["train"]["censored"].to_numpy())
-    a.calibrate(Xva, yva, env["val"]["censored"].to_numpy(),
-                env["val"]["trajectory_id"].to_numpy())
+    cal = _cal_draw(env["val"])
+    a.calibrate(*Xy(cal), cal["censored"].to_numpy(),
+                cal["trajectory_id"].to_numpy())
     return a, Xva
 
 
@@ -279,7 +398,13 @@ def e1_8(env, seeds, alpha):
     qgate_v = np.clip(a.cqr.mid_m.predict(Xva), 0, tau)
     grid = np.arange(5, tau, 5, dtype=float)
     cal = calibrate_lambda(_series_by_traj(env["val"], qgate_v),
-                           _t_fail_map(env["val"]), grid, alpha_risk=C.RISK_ALPHA)
+                           _t_fail_map(env["val"]), grid,
+                           alpha_risk=C.RISK_ALPHA,
+                           lightpath_of=_lp_of_map(env["val"]))
+    if not cal["certified"]:
+        save("e1.8", {"alpha_risk": C.RISK_ALPHA, "certifiable": False,
+                      "lambda_calibration": cal}, env["is_real"])
+        return
     qgate_t = np.clip(a.cqr.mid_m.predict(Xte), 0, tau)
     alarms = simulate_alarms(_series_by_traj(env["test"], qgate_t), cal["lambda"])
     lo_t, hi_t, _, _, _ = a.predict_interval(Xte)
@@ -322,17 +447,22 @@ def e1_8(env, seeds, alpha):
 def e1_8b(env, seeds, alpha):
     """E1.8 remediation: ALARM-MOMENT one-sided conformal lower bound.
 
-    Validation trajectories are split 50/50 (seeded, class-stratified):
-      V1 -> LTT λ-calibration (gate); V2 -> lower-bound calibration.
-    This removes the double-use dependence between gate and bound. Once λ is
-    fixed on V1, the alarm rule is a fixed deterministic function of a
-    trajectory's features; trajectories are i.i.d.; hence the alarm-moment
-    scores s = q_lo(x_alarm) − y_alarm collected on V2's failing trajectories
-    are exchangeable with those on test, and
+    Concern-3 protocol (2026-07-12): the i.i.d. unit is the LIGHTPATH, so
+    validation is split 50/50 at the lightpath level (siblings never straddle
+    V1/V2): V1 -> LTT λ-calibration (gate, one false-migration Bernoulli per
+    V1 lightpath); V2 -> lower-bound calibration with ONE alarm-moment score
+    per failing V2 lightpath (seeded pick when both the EDFA and NLI siblings
+    of a lightpath alarm — the multiplicity is diagnosed and reported).
+    Once λ is fixed on V1, the alarm rule is a fixed deterministic function
+    of a lightpath's telemetry; lightpaths are i.i.d.; hence the deduped
+    alarm-moment scores s = q_lo(x_alarm) − y_alarm on V2 are exchangeable
+    with those on test, and
         LB = max(q_lo(x_alarm) − q̂_side, 0),  q̂_side = conformal (1−α)-quantile
-    satisfies P(y_alarm ≥ LB) ≥ 1−α at alarm moments of FAILING trajectories.
-    (False alarms have no failure time to bound — the guarantee is explicitly
-    conditional on the trajectory being a failing one that alarms.)
+    satisfies P(y_alarm ≥ LB) ≥ 1−α at the (identically drawn) alarm moment
+    of a failing test lightpath. `lb_coverage` is that guarantee-matched
+    per-lightpath quantity; per-alarm coverage over all failing alarms is
+    reported alongside. (False alarms have no failure time to bound — the
+    guarantee is explicitly conditional on failing-and-alarming.)
     q_lo is the RAW lower quantile head (train-fit only, never conformalized
     here); nothing in this pipeline touches test except final reporting."""
     s = seeds[0]
@@ -341,21 +471,11 @@ def e1_8b(env, seeds, alpha):
     tau = env["tau"]
     val, test = env["val"], env["test"]
 
-    # ---- V1/V2 trajectory split of validation (seeded, class-stratified) ---
-    rng = np.random.default_rng(C.SPLIT_SEED)
-    v1 = []
-    meta = val[["trajectory_id", "class"]].drop_duplicates()
-    for _, g in meta.groupby("class"):
-        tids = g["trajectory_id"].to_numpy().copy()
-        rng.shuffle(tids)
-        v1 += tids[:len(tids) // 2].tolist()
-    v1 = set(v1)
-    V1 = val[val["trajectory_id"].isin(v1)].reset_index(drop=True)
-    V2 = val[~val["trajectory_id"].isin(v1)].reset_index(drop=True)
+    V1, V2 = _v1v2_split(val)                # lightpath-level 50/50 split
     XV1, _ = Xy(V1); XV2, yV2 = Xy(V2)
     tf1, tf2, tft = _t_fail_map(V1), _t_fail_map(V2), _t_fail_map(test)
-    stable1 = [t for t, v in tf1.items() if np.isnan(v)]
-    n1 = len(stable1)
+    lp1, lp2, lpt = _lp_of_map(V1), _lp_of_map(V2), _lp_of_map(test)
+    n1 = len(set(lp1.values()))              # LTT Bernoullis: V1 lightpaths
 
     # ---- gate-score models (same construction as E1.10) --------------------
     from xgboost import XGBRegressor
@@ -402,25 +522,31 @@ def e1_8b(env, seeds, alpha):
         gV1 = np.clip(gm.predict(XV1), 0, tau)
         gV2 = np.clip(gm.predict(XV2), 0, tau)
         gTe = np.clip(gm.predict(Xte), 0, tau)
-        # LTT walk on V1 only (stop-at-first-violation; no fabricated λ)
+        # LTT walk on V1 only, LIGHTPATH Bernoullis (stop-at-first-violation)
         pick = None
         for lam in grid:
             al = simulate_alarms(_series_by_traj(V1, gV1), lam)
-            k = sum(al[t] is not None for t in stable1)
-            ucb = float(stats.beta.ppf(0.95, k + 1, n1 - k)) if k < n1 else 1.0
+            k, nB = fm_counts(al, tf1, lp1)
+            ucb = float(stats.beta.ppf(0.95, k + 1, nB - k)) if k < nB else 1.0
             if ucb <= ar:
                 pick = (float(lam), k, ucb)
             else:
                 break
         if pick is None:
-            results.append({"gate_q": q, "alpha_risk": ar, "certifiable": False})
+            results.append({
+                "gate_q": q, "alpha_risk": ar, "certifiable": False,
+                "n_lightpaths_V1": n1,
+                # smallest achievable bound at zero observed false migrations
+                "min_possible_bound": float(1 - 0.05 ** (1 / n1))})
             continue
         lam, k1, ucb1 = pick
-        # V2: one score per failing trajectory that alarms
+        # V2: one score per failing LIGHTPATH that alarms (seeded pick among
+        # a lightpath's alarming failing siblings; multiplicity diagnosed)
         al2 = simulate_alarms(_series_by_traj(V2, gV2), lam)
         fail2 = {t: al2[t] for t in al2 if not np.isnan(tf2[t])}
         qlo_at2 = at_alarm(fail2, qlo2); y_at2 = at_alarm(fail2, y_v2)
-        scores = np.array([qlo_at2[t] - y_at2[t] for t in qlo_at2])
+        picked2, multi2 = _one_per_lightpath_pick(list(qlo_at2), lp2)
+        scores = np.array([qlo_at2[t] - y_at2[t] for t in picked2.values()])
         n2 = len(scores)
         qhat_side = _conformal_quantile(scores, alpha)
         sens = {}
@@ -436,15 +562,24 @@ def e1_8b(env, seeds, alpha):
         caught = np.array([failt[t] < tft[t] for t in tids_t], bool)
         lbs = np.array([lb[t] for t in tids_t])
         leads = np.array([tft[t] - failt[t] for t in tids_t])
+        # guarantee-matched unit: one (identically drawn) alarm per lightpath
+        pickedt, multit = _one_per_lightpath_pick(tids_t, lpt)
+        cov_lp = np.array([y_att[t] >= lb[t] for t in pickedt.values()], bool)
         results.append({
             "gate_q": q, "alpha_risk": ar, "certifiable": True,
             "lambda_V1": lam, "fmr_V1": k1 / n1, "cert_bound_V1": ucb1,
-            "n_stable_V1": n1, "n_scores_V2": n2,
+            "n_lightpaths_V1": n1,
+            "n_scores_V2": n2,
+            "n_scores_V2_trajectory_level": len(qlo_at2),
+            "n_V2_lightpaths_both_siblings_alarm": multi2,
             "qhat_side": float(qhat_side), **sens,
             "test_alarm_moment": {
                 "n_failing_alarms": len(tids_t),
+                "n_failing_lightpaths": len(pickedt),
+                "n_test_lightpaths_both_siblings_alarm": multit,
                 "n_caught": int(caught.sum()),
-                "lb_coverage": float(cov.mean()),
+                "lb_coverage": float(cov_lp.mean()),     # per-lightpath (guarantee unit)
+                "lb_coverage_per_alarm": float(cov.mean()),
                 "lb_coverage_target": 1 - alpha,
                 "LB": dist(lbs),
                 "frac_LB_gt_budget": float((lbs > budget).mean()),
@@ -458,7 +593,10 @@ def e1_8b(env, seeds, alpha):
         })
 
     save("e1.8b", {
-        "alpha": alpha, "design": "V1=LTT-gate, V2=one-sided LB, test=report-only",
+        "alpha": alpha,
+        "design": "V1=LTT-gate (lightpath Bernoullis), V2=one-sided LB "
+                  "(one score per failing lightpath), test=report-only; "
+                  "V1/V2 split at lightpath level",
         "old_symmetric_bound_frac_gt_budget": 0.0,   # E1.8 motivating baseline
         "cells": results}, env["is_real"])
 
@@ -473,13 +611,17 @@ def e1_9(env, seeds, alpha):
     s = seeds[0]
     sdf = generate(n_per_class=80, T=300, seed=7)   # same generator config as smoke tests
     sfeat = add_targets(sdf, build_features(sdf), C.TAU_SYNTH)
+    # synthetic trajectories are independent — each is its own lightpath
+    sfeat["lightpath_id"] = sfeat["trajectory_id"]
     sassign = load_or_make(sfeat, persist_name="split_seed42_synth.json")
     str_, sva, ste = partition(sfeat, sassign)
 
     def run(train, val, evalset, tau_eval):
-        Xtr, ytr = Xy(train); Xva, yva = Xy(val); Xe, ye = Xy(evalset)
+        Xtr, ytr = Xy(train); Xe, ye = Xy(evalset)
+        cal = _cal_draw(val)      # primary protocol (identity for synthetic)
+        Xcal, ycal = Xy(cal)
         cqr = CQR(alpha=alpha, seed=s, **CQR_KW).fit(Xtr, ytr)
-        cqr.calibrate(Xva, yva, val["trajectory_id"].to_numpy())
+        cqr.calibrate(Xcal, ycal, cal["trajectory_id"].to_numpy())
         lo, hi, _ = cqr.predict_interval(Xe)
         ap = ~evalset["censored"].to_numpy()
         return {
@@ -526,8 +668,8 @@ def e1_10(env, seeds, alpha):
 
     grid = np.arange(5, tau, 5, dtype=float)
     val_tf = _t_fail_map(env["val"]); test_tf = _t_fail_map(env["test"])
-    stable_val = [t for t, v in val_tf.items() if np.isnan(v)]
-    n_stab = len(stable_val)
+    lp_val, lp_te = _lp_of_map(env["val"]), _lp_of_map(env["test"])
+    n_lp = len(set(lp_val.values()))
     alpha_risks = (0.01, 0.05, 0.10)
     budget = C.PREDECESSOR["iac_budget_s"]
 
@@ -538,12 +680,13 @@ def e1_10(env, seeds, alpha):
         vs = _series_by_traj(env["val"], gv)
         ts_ = _series_by_traj(env["test"], gt_)
         # single ascending λ walk per q (FMR monotone in λ), cached; each
-        # α_risk then applies LTT's stop-at-first-violation rule to the cache
+        # α_risk then applies LTT's stop-at-first-violation rule to the cache.
+        # Concern-3: k and n are LIGHTPATH counts (any stable sibling alarms).
         cache = []
         for lam in grid:
             al = simulate_alarms(vs, lam)
-            k = sum(al[t] is not None for t in stable_val)
-            ucb = float(stats.beta.ppf(0.95, k + 1, n_stab - k)) if k < n_stab else 1.0
+            k, nB = fm_counts(al, val_tf, lp_val)
+            ucb = float(stats.beta.ppf(0.95, k + 1, nB - k)) if k < nB else 1.0
             cache.append((float(lam), k, ucb))
             if ucb > max(alpha_risks):
                 break
@@ -555,18 +698,30 @@ def e1_10(env, seeds, alpha):
                 else:
                     break
             if pick is None:
-                rows.append({"gate_q": q, "alpha_risk": ar, "certifiable": False})
+                rows.append({"gate_q": q, "alpha_risk": ar,
+                             "certifiable": False})
                 continue
             lam, k, ucb = pick
-            met = M.actuation_metrics(simulate_alarms(ts_, lam), test_tf, budget)
+            alarms_t = simulate_alarms(ts_, lam)
+            met = M.actuation_metrics(alarms_t, test_tf, budget)
+            k_te, n_te_lp = fm_counts(alarms_t, test_tf, lp_te)
             rows.append({"gate_q": q, "alpha_risk": ar, "certifiable": True,
-                         "lambda": lam, "fmr_val": k / n_stab,
-                         "certified_fmr_bound": ucb, **met})
+                         "lambda": lam, "fmr_val": k / n_lp,
+                         "certified_fmr_bound": ucb,
+                         "false_migration_rate_lightpath": k_te / max(n_te_lp, 1),
+                         **met})
 
-    fixed_ref = {"miss_rate": 0.1068, "lead_mean": 54.38}   # E1.7 fixed-60s rule
+    # fixed-rule reference: read from the CURRENT e1.7 run (never hardcode —
+    # e1.7 precedes e1.10 in the registry/run order)
+    e17 = json.loads((RESULTS / "e1.7" / "result.json").read_text())
+    fr = e17["fixed_60s_point_rule_test"]
+    fixed_ref = {"miss_rate": fr["miss_rate"], "lead_mean": fr["lead_mean"]}
     beats = [r for r in rows if r.get("certifiable")
              and r["miss_rate"] <= fixed_ref["miss_rate"]]
-    save("e1.10", {"alpha": alpha, "n_stable_val": n_stab, "grid_step": 5,
+    save("e1.10", {"alpha": alpha, "n_val_lightpaths": n_lp, "grid_step": 5,
+                   "fmr_counting": "one Bernoulli per val lightpath "
+                                   "(alarm on any stable sibling)",
+                   "min_possible_bound_zero_fm": float(1 - 0.05 ** (1 / n_lp)),
                    "rows": rows, "fixed_rule_reference": fixed_ref,
                    "cells_matching_fixed_missrate": beats}, env["is_real"])
 
@@ -588,11 +743,12 @@ def width_by_ttf(env, seeds, alpha):
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     s = seeds[0]
-    Xtr, ytr = Xy(env["train"]); Xva, yva = Xy(env["val"])
+    Xtr, ytr = Xy(env["train"])
     Xte, yte = Xy(env["test"])
     tau = env["tau"]
+    cal = _cal_draw(env["val"])              # primary calibration protocol
     cqr = CQR(alpha=alpha, seed=s, **CQR_KW).fit(Xtr, ytr)
-    cqr.calibrate(Xva, yva, env["val"]["trajectory_id"].to_numpy())
+    cqr.calibrate(*Xy(cal), cal["trajectory_id"].to_numpy())
     lo, hi, _ = cqr.predict_interval(Xte)
     lo, hi = np.asarray(lo), np.asarray(hi)
     n_final_crossed = int((lo > hi).sum())
@@ -608,7 +764,10 @@ def width_by_ttf(env, seeds, alpha):
     pre = has_fail & (ttf > 0)
     post = has_fail & (ttf <= 0)
     stable = ~has_fail
-    edges = np.array([0, 15, 30, 60, 120, 240, 480, env["tau"]], float)
+    # keep only edges below tau (synthetic tau=300 would otherwise break
+    # monotonicity; real tau=900 keeps the full ladder unchanged)
+    edges = np.array([e for e in (0, 15, 30, 60, 120, 240, 480)
+                      if e < env["tau"]] + [env["tau"]], float)
     centers = (edges[:-1] + edges[1:]) / 2
     nb = len(centers)
 
@@ -730,28 +889,47 @@ def e1_11(env, seeds, alpha):
 
 
 def _v1v2_split(val):
-    """Replicates e1_8b's seeded, class-stratified V1/V2 split exactly."""
+    """Seeded 50/50 split of validation at the LIGHTPATH level (concern-3:
+    sibling trajectories must never straddle V1/V2). Used by e1_8b and
+    replicated exactly by e1_12."""
     rng = np.random.default_rng(C.SPLIT_SEED)
-    v1 = []
-    meta = val[["trajectory_id", "class"]].drop_duplicates()
-    for _, g in meta.groupby("class"):
-        tids = g["trajectory_id"].to_numpy().copy()
-        rng.shuffle(tids)
-        v1 += tids[:len(tids) // 2].tolist()
-    v1 = set(v1)
-    return (val[val["trajectory_id"].isin(v1)].reset_index(drop=True),
-            val[~val["trajectory_id"].isin(v1)].reset_index(drop=True))
+    lps = np.unique(val["lightpath_id"].to_numpy())
+    rng.shuffle(lps)
+    v1 = set(lps[:len(lps) // 2].tolist())
+    m = val["lightpath_id"].isin(v1).to_numpy()
+    return (val[m].reset_index(drop=True),
+            val[~m].reset_index(drop=True))
+
+
+def _one_per_lightpath_pick(tids, lp_of):
+    """Seeded pick of ONE trajectory per lightpath among `tids`.
+    Returns ({lightpath -> picked tid}, n_lightpaths_with_multiple).
+    Deterministic: lightpaths visited in sorted order, fixed-seed rng."""
+    by_lp: dict = {}
+    for t in sorted(int(t) for t in tids):
+        by_lp.setdefault(lp_of[t], []).append(t)
+    rng = np.random.default_rng(C.SPLIT_SEED)
+    picked, multi = {}, 0
+    for g in sorted(by_lp):
+        ts = by_lp[g]
+        if len(ts) > 1:
+            multi += 1
+        picked[g] = ts[rng.integers(len(ts))]
+    return picked, multi
 
 
 BOOTSTRAP_SEED = 20260712
 
 
 def e1_12(env, seeds, alpha, B=2000):
-    """Additive (review M3): trajectory-clustered bootstrap CIs (B=2000,
+    """Additive (review M3): LIGHTPATH-clustered bootstrap CIs (B=2000,
     percentile) for E1.2/E1.3/E1.4 coverage and the E1.8b LB coverage at the
-    recommended (q=0.25, alpha_risk=0.10) cell. Coverage indicators come from
-    seed-0 models (the seed-CI in the frozen JSONs quantifies training
-    variability; this quantifies sampling variability under dependence)."""
+    recommended (q=0.25, alpha_risk=0.10) cell. Indicators come from seed-0
+    models under the same calibration protocol as the headline experiments
+    (E1.3/E1.4 primary one-per-lightpath draw; E1.2 deliberately naive).
+    Concern-3: the resampled unit is the LIGHTPATH — all member test
+    trajectories enter/leave a bootstrap draw together, since siblings share
+    plant and are dependent."""
     from xgboost import XGBRegressor
     s = seeds[0]
     Xtr, ytr = Xy(env["train"]); Xva, yva = Xy(env["val"])
@@ -759,7 +937,9 @@ def e1_12(env, seeds, alpha, B=2000):
     tau = env["tau"]
     tids_te = env["test"]["trajectory_id"].to_numpy()
     tva = env["val"]["trajectory_id"].to_numpy()
-    uniq = np.unique(tids_te)
+    cal = _cal_draw(env["val"])
+    Xcal, ycal = Xy(cal)
+    tcal = cal["trajectory_id"].to_numpy()
 
     per_traj = {}     # name -> {tid: (covered, total)}
     def add(name, cov_bool, tids):
@@ -770,22 +950,80 @@ def e1_12(env, seeds, alpha, B=2000):
         per_traj[name] = d
 
     rf = fit_rf(Xtr, ytr, s)
-    for level, name in (("sample", "e1.2"), ("trajectory", "e1.3")):
-        sc = SplitConformal(rf, alpha, level=level)
-        sc.calibrate(Xva, yva, tva)
-        lo, hi, _ = sc.predict_interval(Xte)
-        add(name, (yte >= lo) & (yte <= hi), tids_te)
-    cqr = CQR(alpha=alpha, seed=s, **CQR_KW).fit(Xtr, ytr)
-    cqr.calibrate(Xva, yva, tva)
+    sc = SplitConformal(rf, alpha, level="sample")     # e1.2: naive, full val
+    sc.calibrate(Xva, yva, tva)
+    lo, hi, _ = sc.predict_interval(Xte)
+    add("e1.2", (yte >= lo) & (yte <= hi), tids_te)
+    sc = SplitConformal(rf, alpha, level="trajectory")  # e1.3: primary draw
+    sc.calibrate(Xcal, ycal, tcal)
+    lo, hi, _ = sc.predict_interval(Xte)
+    add("e1.3", (yte >= lo) & (yte <= hi), tids_te)
+    cqr = CQR(alpha=alpha, seed=s, **CQR_KW).fit(Xtr, ytr)  # e1.4: primary
+    cqr.calibrate(Xcal, ycal, tcal)
     lo, hi, _ = cqr.predict_interval(Xte)
     add("e1.4", (yte >= lo) & (yte <= hi), tids_te)
 
     # ---- E1.8b recommended cell, replicated exactly then asserted ----------
+    # (new protocol: lightpath V1/V2, lightpath LTT, one score per lightpath)
+    frozen = json.loads((RESULTS / "e1.8b" / "result.json").read_text())
+    fcell = next((c for c in frozen["cells"]
+                  if c["gate_q"] == 0.25 and c["alpha_risk"] == 0.10), None)
+    lb_note = None
+    if fcell is None or not fcell.get("certifiable"):
+        lb_note = ("e1.8b recommended cell not certifiable on this data — "
+                   "LB bootstrap skipped")
+        fcell = None
+    if fcell is not None:
+        _e1_12_lb_block(env, s, alpha, Xtr, ytr, Xte, yte, tau, fcell, per_traj)
+
+    # ---- lightpath-clustered bootstrap --------------------------------------
+    lpt = _lp_of_map(env["test"])
+    members: dict = {}                       # test lightpath -> member tids
+    for t, g in lpt.items():
+        members.setdefault(g, []).append(t)
+    uniq_lp = np.array(sorted(members))
+    brng = np.random.default_rng(BOOTSTRAP_SEED)
+    out = {}
+    names = list(per_traj)
+    draws = {n: [] for n in names}
+    for _ in range(B):
+        sample = brng.choice(uniq_lp, size=len(uniq_lp), replace=True)
+        for n in names:
+            d = per_traj[n]
+            cov = tot = 0
+            for g in sample:
+                for t in members[g]:
+                    if t in d:
+                        c, m = d[t]
+                        cov += c; tot += m
+            if tot:
+                draws[n].append(cov / tot)
+    for n in names:
+        v = np.asarray(draws[n])
+        d = per_traj[n]
+        point = sum(c for c, _ in d.values()) / sum(m for _, m in d.values())
+        out[n] = {"point": float(point),
+                  "ci95_clustered_bootstrap": [float(np.percentile(v, 2.5)),
+                                               float(np.percentile(v, 97.5))],
+                  "n_bootstrap_effective": int(len(v))}
+    save("e1.12", {"alpha": alpha, "B": B, "bootstrap_seed": BOOTSTRAP_SEED,
+                   "protocol": "seed-0 indicators; resample test LIGHTPATHS "
+                               "with replacement (members enter together); "
+                               "percentile CI",
+                   "n_test_lightpaths": int(len(uniq_lp)),
+                   **({"note": lb_note} if lb_note else {}),
+                   "coverage": out}, env["is_real"])
+
+
+def _e1_12_lb_block(env, s, alpha, Xtr, ytr, Xte, yte, tau, fcell, per_traj):
+    """e1_12's exact replication of the e1.8b recommended cell (asserted
+    against the frozen JSON), producing per-lightpath LB indicators."""
+    from xgboost import XGBRegressor
     a, _ = _fit_certified(env, s, alpha)
     V1, V2 = _v1v2_split(env["val"])
     XV1, _ = Xy(V1); XV2, yV2 = Xy(V2)
     tf1, tf2, tft = _t_fail_map(V1), _t_fail_map(V2), _t_fail_map(env["test"])
-    stable1 = [t for t, v in tf1.items() if np.isnan(v)]
+    lp1, lp2, lpt = _lp_of_map(V1), _lp_of_map(V2), _lp_of_map(env["test"])
     gate_kw = dict(n_estimators=CQR_KW.get("n_estimators", 200),
                    max_depth=CQR_KW.get("max_depth", 4),
                    learning_rate=0.05, subsample=0.9, random_state=s,
@@ -798,73 +1036,46 @@ def e1_12(env, seeds, alpha, B=2000):
     gV1 = np.clip(gm.predict(XV1), 0, tau)
     for lam in grid:
         al = simulate_alarms(_series_by_traj(V1, gV1), lam)
-        k = sum(al[t] is not None for t in stable1)
-        ucb = float(stats.beta.ppf(0.95, k + 1, len(stable1) - k)) if k < len(stable1) else 1.0
+        k, nB = fm_counts(al, tf1, lp1)
+        ucb = float(stats.beta.ppf(0.95, k + 1, nB - k)) if k < nB else 1.0
         if ucb <= 0.10:
             pick = float(lam)
         else:
             break
-    frozen = json.loads((RESULTS / "e1.8b" / "result.json").read_text())
-    fcell = next(c for c in frozen["cells"]
-                 if c["gate_q"] == 0.25 and c["alpha_risk"] == 0.10)
     assert pick == fcell["lambda_V1"], (pick, fcell["lambda_V1"])
     gV2 = np.clip(gm.predict(XV2), 0, tau)
     al2 = simulate_alarms(_series_by_traj(V2, gV2), pick)
     qlo_v2 = a.cqr.lo_m.predict(XV2)
     y2s = _series_by_traj(V2, yV2); q2s = _series_by_traj(V2, qlo_v2)
-    scores = []
+    score_by_tid = {}
     for t, t_a in al2.items():
         if t_a is None or np.isnan(tf2[t]):
             continue
         ts, qv = q2s[t]
         i = np.where(ts == t_a)[0][0]
-        scores.append(qv[i] - y2s[t][1][i])
-    qhat_side = _conformal_quantile(np.asarray(scores), alpha)
+        score_by_tid[int(t)] = qv[i] - y2s[t][1][i]
+    picked2, _ = _one_per_lightpath_pick(list(score_by_tid), lp2)
+    scores = np.asarray([score_by_tid[t] for t in picked2.values()])
+    qhat_side = _conformal_quantile(scores, alpha)
     assert qhat_side == fcell["qhat_side"], (qhat_side, fcell["qhat_side"])
     gTe = np.clip(gm.predict(Xte), 0, tau)
     alt = simulate_alarms(_series_by_traj(env["test"], gTe), pick)
     qlo_te = a.cqr.lo_m.predict(Xte)
     yts = _series_by_traj(env["test"], yte); qts = _series_by_traj(env["test"], qlo_te)
-    lb_ind = {}
+    cov_by_tid = {}
     for t, t_a in alt.items():
         if t_a is None or np.isnan(tft[t]):
             continue
         ts, qv = qts[t]
         i = np.where(ts == t_a)[0][0]
         lb = max(qv[i] - qhat_side, 0.0)
-        lb_ind[int(t)] = (int(yts[t][1][i] >= lb), 1)
+        cov_by_tid[int(t)] = int(yts[t][1][i] >= lb)
+    # guarantee-matched unit: the seeded one-per-lightpath pick (as e1.8b)
+    pickedt, _ = _one_per_lightpath_pick(list(cov_by_tid), lpt)
+    lb_ind = {t: (cov_by_tid[t], 1) for t in pickedt.values()}
     point_lb = sum(c for c, _ in lb_ind.values()) / len(lb_ind)
     assert abs(point_lb - fcell["test_alarm_moment"]["lb_coverage"]) < 1e-12
     per_traj["e1.8b_lb_recommended"] = lb_ind
-
-    # ---- clustered bootstrap ------------------------------------------------
-    brng = np.random.default_rng(BOOTSTRAP_SEED)
-    out = {}
-    names = list(per_traj)
-    draws = {n: [] for n in names}
-    for _ in range(B):
-        sample = brng.choice(uniq, size=len(uniq), replace=True)
-        for n in names:
-            d = per_traj[n]
-            cov = tot = 0
-            for t in sample:
-                if int(t) in d:
-                    c, m = d[int(t)]
-                    cov += c; tot += m
-            if tot:
-                draws[n].append(cov / tot)
-    for n in names:
-        v = np.asarray(draws[n])
-        d = per_traj[n]
-        point = sum(c for c, _ in d.values()) / sum(m for _, m in d.values())
-        out[n] = {"point": float(point),
-                  "ci95_clustered_bootstrap": [float(np.percentile(v, 2.5)),
-                                               float(np.percentile(v, 97.5))],
-                  "n_bootstrap_effective": int(len(v))}
-    save("e1.12", {"alpha": alpha, "B": B, "bootstrap_seed": BOOTSTRAP_SEED,
-                   "protocol": "seed-0 indicators; resample 604 test "
-                               "trajectories with replacement; percentile CI",
-                   "coverage": out}, env["is_real"])
 
 
 def e1_13(env, seeds, alpha):
@@ -908,16 +1119,23 @@ REGISTRY = {"e1.1": e1_1,
 
 
 def main():
+    global SAVE_SUFFIX
     ap = argparse.ArgumentParser()
     ap.add_argument("exp", choices=list(REGISTRY) + ["all"])
     ap.add_argument("--seeds", type=int, default=None)
     ap.add_argument("--alpha", type=float, default=C.DEFAULT_ALPHA)
     ap.add_argument("--synthetic", action="store_true")
     ap.add_argument("--fast", action="store_true", help="small models, smoke test only")
+    ap.add_argument("--oldsplit", action="store_true",
+                    help="ungrouped predecessor-protocol split; comparability "
+                         "bridge ONLY (results saved with _oldsplit suffix)")
     args = ap.parse_args()
     if args.fast:
         CQR_KW.update(n_estimators=50, max_depth=3)
-    env = prepare(force_synth=args.synthetic)
+    env = prepare(force_synth=args.synthetic, oldsplit=args.oldsplit)
+    if args.oldsplit:
+        SAVE_SUFFIX = "_oldsplit"
+    RUN_META["split"] = env["split_name"]
     seeds = C.TREE_SEEDS[:args.seeds] if args.seeds else C.TREE_SEEDS
     todo = list(REGISTRY) if args.exp == "all" else [args.exp]
     for e in todo:

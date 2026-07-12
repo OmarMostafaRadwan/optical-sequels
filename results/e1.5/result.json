@@ -1,29 +1,59 @@
 {
   "alpha": 0.1,
+  "calibration": "one_per_lightpath",
+  "n_cal_trajectories": 113,
   "treatment_A_two_stage": {
-    "coverage": 0.9891379566932064,
-    "mean_width": 332.21658393258946,
-    "median_width": 83.58453369140625,
+    "coverage": 0.9817694768956023,
+    "mean_width": 325.5810484888795,
+    "median_width": 88.11761474609375,
     "n": 537560,
-    "stage1_val_err": 0.1047330217758775
+    "stage1_val_err": 0.11669483941533261
   },
   "treatment_A_clipped": {
-    "coverage": 0.9891379566932064,
-    "mean_width": 332.21658393258946,
-    "median_width": 83.58453369140625,
+    "coverage": 0.9817694768956023,
+    "mean_width": 325.5810484888795,
+    "median_width": 88.11761474609375,
     "n": 537560
   },
   "treatment_B_interval_censored": {
-    "coverage": 0.9838808691122851,
-    "mean_width": 536.7851899075999,
-    "median_width": 579.4531860351562,
+    "coverage": 0.9878004315797306,
+    "mean_width": 610.3019823160561,
+    "median_width": 669.9879455566406,
     "n": 537560
   },
   "treatment_B_clipped": {
-    "coverage": 0.9838808691122851,
-    "mean_width": 492.88547387037596,
-    "median_width": 542.755859375,
+    "coverage": 0.9878004315797306,
+    "mean_width": 524.4302614720984,
+    "median_width": 600.2021179199219,
     "n": 537560
   },
-  "data": "REAL"
+  "robustness_all_trajectory": {
+    "treatment_A_two_stage": {
+      "coverage": 0.9818159833320932,
+      "mean_width": 326.9701030165341,
+      "median_width": 90.54443359375,
+      "n": 537560,
+      "stage1_val_err": 0.11829074276623247
+    },
+    "treatment_A_clipped": {
+      "coverage": 0.9818159833320932,
+      "mean_width": 326.9701030165341,
+      "median_width": 90.54443359375,
+      "n": 537560
+    },
+    "treatment_B_interval_censored": {
+      "coverage": 0.9838343626757944,
+      "mean_width": 560.6549984027307,
+      "median_width": 620.3409423828125,
+      "n": 537560
+    },
+    "treatment_B_clipped": {
+      "coverage": 0.9838343626757944,
+      "mean_width": 505.69406513055435,
+      "median_width": 575.3786010742188,
+      "n": 537560
+    }
+  },
+  "data": "REAL",
+  "split": "split_grouped_seed42.json"
 }

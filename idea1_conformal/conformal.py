@@ -21,6 +21,33 @@ import numpy as np
 from xgboost import XGBRegressor
 
 
+CAL_DRAW_SEED = 42
+
+
+def one_per_lightpath_mask(tids, lightpath_ids, seed: int = CAL_DRAW_SEED):
+    """Sample-level boolean mask keeping ONE trajectory per lightpath (seeded).
+
+    Concern-3 remediation (2026-07-12): sibling trajectories within a
+    lightpath quadruple share static plant, so trajectory-level calibration
+    scores are dependent within quadruples even under the grouped split.
+    Drawing one trajectory per calibration lightpath restores i.i.d. scores
+    across lightpaths — the PRIMARY calibration protocol. (All-trajectory
+    calibration is reported alongside as a robustness variant.)
+
+    Deterministic: groups are visited in sorted order with a fixed-seed
+    generator, so the draw is identical across runs and model seeds. When
+    lightpath_ids == tids (synthetic data: no recurrence), the mask keeps
+    everything and the protocol reduces to plain trajectory-level scoring.
+    """
+    tids = np.asarray(tids)
+    lightpath_ids = np.asarray(lightpath_ids)
+    ut, first = np.unique(tids, return_index=True)
+    ug = lightpath_ids[first]
+    rng = np.random.default_rng(seed)
+    keep = [ut[ug == g][rng.integers((ug == g).sum())] for g in np.unique(ug)]
+    return np.isin(tids, np.asarray(keep))
+
+
 def _conformal_quantile(scores: np.ndarray, alpha: float) -> float:
     """Finite-sample-corrected (1-alpha) quantile: ceil((n+1)(1-alpha))/n."""
     n = len(scores)

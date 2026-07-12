@@ -1,5 +1,129 @@
 # HANDOFF_STATE — session log (Fable 5, 2026-07-10)
 
+## 🔥 UNFREEZE (2026-07-12, concern-3 remediation → tag `results-freeze-v3`)
+
+**Reason: lightpath recurrence, verdict (b) — see the diagnostic section
+below.** The same 756 lightpaths are instantiated once per class (quadruple
+4k..4k+3 = one lightpath); the frozen trajectory-level split therefore put
+the same physical lightpath on both sides of the train/test wall (94.0% of
+test trajectories have a sibling in train), and the "trajectories are
+i.i.d." premise behind trajectory-level conformal calibration, LTT
+false-migration counting, alarm-moment score exchangeability, and the
+clustered bootstrap was wrong as stated — the i.i.d. unit is the lightpath
+quadruple.
+
+**EVERY result number from `results-freeze-v1`/`v2` is superseded** by the
+grouped-split rerun (tag `results-freeze-v3` when done). The old JSONs
+remain retrievable at the old tags. `splits/split_seed42.json` remains in
+the repo untouched — it is the comparability bridge to the predecessor
+(E1.1 is rerun on it once, saved as `results/e1.1_oldsplit/`), never again a
+calibration/evaluation split. The v1/v2 freeze entries below stand as
+history; their "FROZEN" claims are void as of this entry.
+
+Protocol changes (all deliberate, all documented in code):
+1. **Grouped split** (`splits/split_grouped_seed42.json`, frozen once
+   generated): sampling unit = lightpath quadruple, seed 42, 65/15/20.
+2. **Conformal calibration under clustering**: primary protocol draws ONE
+   trajectory per calibration quadruple (seeded); all-trajectory
+   calibration reported as robustness variant. Mondrian is the exception
+   needing no draw: per-class calibration already uses exactly one
+   trajectory per lightpath by the dataset's own structure.
+3. **LTT at lightpath level**: one Bernoulli per validation lightpath
+   (alarm on ANY of its stable siblings); n_stable = # val lightpaths.
+4. **E1.8b**: V1/V2 split at lightpath level; one alarm-moment score per
+   failing lightpath (seeded pick when EDFA and NLI siblings both alarm).
+5. **Bootstrap CIs** (e1.12): resample lightpaths, not trajectories.
+Predecessor comparability note (for the paper's terminology sentence, no
+editorializing): the published predecessor used the identical ungrouped
+protocol on the identical file, so its published MAE also reflects
+seen-plant evaluation.
+
+## 🚨 URGENT DIAGNOSTIC — review concern 3: lightpath recurrence (2026-07-12)
+
+**VERDICT: (b) RECURRENCE — decisive.** The same 756 lightpaths are
+instantiated exactly once per failure class. Report-only pass: NOTHING was
+re-split or rerun; all frozen results and the split JSON are untouched.
+
+**Layout correction first (matters for reading the evidence):** the review's
+hypothesized correspondence `i ↔ i+756 ↔ i+1512 ↔ i+2268` is the WRONG SHAPE
+— classes are not stored in four blocks of 756. The raw train_900 file
+interleaves classes with period 4: `class(trajectory_id) = trajectory_id
+mod 4`, cycling (no_failure, ecl, edfa, nli), verified for all 3024
+trajectories. The block-positional test therefore scores 0/756 — but the
+QUADRUPLE test settles it:
+
+- **Static covariates:** `lp_length_km` is the ONLY per-record column
+  constant within every trajectory (all others vary at 900 unique values
+  per trajectory). So "per-lightpath constants" = length.
+- **Recurrence test 1 (positional, corrected):** all 756/756 consecutive
+  quadruples (4k, 4k+1, 4k+2, 4k+3) have IDENTICAL integer length
+  (max |diff| = 0 across all class pairs). Lightpath k ↔ trajectories
+  4k..4k+3, one per class.
+- **Recurrence test 2 (sorted multisets):** per-class sorted length arrays
+  are elementwise identical, 756/756, all four classes; 4-way multiset
+  intersection 756/756.
+- Length structure: integers, 218–5051 km, only **360 unique values** among
+  the 756 lightpaths (up to 4 distinct lightpaths share one length).
+
+**Leakage channel under OSNR-only features — CONFIRMED, quantified.**
+Length is not a feature, but baseline OSNR (mean over t<10) encodes it
+almost deterministically, so recurrence leaks through the 15-dim feature
+vector anyway:
+- length ↔ baseline OSNR: Spearman −0.9989 within class (NLI −0.9857),
+  Pearson r² ≈ 0.888.
+- Baseline is a near-noiseless plant fingerprint: within-trajectory early
+  noise 0.0072 dB; between-trajectory baseline std 2.64 dB (**368×**);
+  within-same-length baseline spread 0.0045 dB vs between-length 2.56 dB —
+  i.e., features pin down the lightpath's length-equivalence class (360
+  groups) essentially exactly; co-length lightpaths are NOT separable.
+- Slot-paired baselines across sibling instances: no_failure↔ecl mean
+  |Δ| = 0.0012 dB (r = 1.00000 — AGC-compensated, indistinguishable);
+  ↔edfa 0.041 dB; ↔nli shifted −1.56 dB on average (NLI depresses OSNR
+  from t=0).
+- Identity recovery demo: nearest-neighbour on baseline alone finds a
+  no_failure trajectory's ECL sibling's LENGTH group at 91.5% top-1
+  (EDFA 23.4%; NLI 0.3% raw — the class shift breaks naive NN, de-shifted
+  matching not tested).
+
+**Exposure under the FROZEN split (splits/split_seed42.json, read-only):**
+trajectory-level stratified splitting scatters each quadruple independently,
+so the same physical lightpath sits on both sides of the train/test wall:
+- 96.7% of test lightpath slots (435/450) also appear in train; 99.3% in
+  train∪val. 94.0% of test trajectories have ≥1 of their 3 siblings in
+  train (28.6% have all 3; only 6.0% have none).
+- **100.0%** of test trajectories' exact length value appears in train.
+
+**What this DOES and DOES NOT mean (for the response; framing only, no
+action taken):**
+1. It is NOT label leakage: each lightpath appears exactly once per class,
+   so plant identity carries zero class information, and failure
+   onset/dynamics are per-instance realizations. What recurs is the static
+   plant (length → OSNR operating point).
+2. It IS a scope restriction: test lightpaths are almost all seen plant, so
+   all point/interval numbers measure generalization to new telemetry on
+   KNOWN lightpaths, not to unseen plant. The predecessor's published
+   baseline shares the identical protocol on the identical file, so
+   comparability (E1.1 gate) is unaffected — this is a dataset-design
+   property, not a pipeline bug.
+3. Claims touched: the paper's "trajectories are i.i.d. under the benchmark
+   design" premise (§IV-A trajectory-level repair; §V-C alarm-moment
+   exchangeability argument) is wrong AS STATED — trajectories are
+   dependent within quadruples through shared plant; the natural i.i.d.
+   unit is the lightpath quadruple. Likely defense to draft LATER: split
+   conformal only needs calibration/test score exchangeability, which
+   uniform-random assignment from the fixed 3024-trajectory pool still
+   provides (finite-population randomization argument) — the guarantee then
+   holds marginally over THIS plant population, and the unseen-plant caveat
+   folds into the existing §VI scope/shift discussion. Whether to also add
+   a lightpath-grouped (quadruple-level) split as a robustness experiment
+   is an OPEN DECISION for Omar — deliberately not started (per the
+   diagnostic instruction: report first).
+
+Method note: three one-off read-only scripts (session scratchpad,
+`diag_recurrence.py`/`diag_recurrence2.py`/`diag_split_overlap.py`) over
+`load_real()` + the frozen split JSON; recreate trivially if needed —
+every number above is stated with its construction.
+
 ## ❄ UNFREEZE-ADDENDUM (2026-07-12, harsh-review revision round → tag `results-freeze-v2`)
 
 **Additive experiments e1.11–e1.13 + a Bonferroni recomputation for the
