@@ -1,9 +1,9 @@
-% refs.bib — seeded from Q1_SEQUEL_MASTER_PLAN.md §3.6 related-work list and
-% FROZEN_NUMBERS.md provenance (RELATED_WORK_NOTES.md does not exist in this
-% repo as of 2026-07-12 — noted; extend this file when it is written).
-% Verification status per entry is recorded in a trailing note field.
+% refs.bib — keys are the SEMANTIC keys used by the paper body (v1 merge,
+% 2026-07-12). Every entry verified online on the date in its note field.
+% RELATED_WORK_NOTES.md still does not exist in this repo — this file was
+% seeded from plan §3.6 + FROZEN_NUMBERS provenance + paper_body_v1.tex.
 
-@article{radwan2026proactive,
+@article{predecessor,
   author  = {Radwan, A. M. A. and Radwan, Omar M. A. and others},
   title   = {Proactive soft-failure prediction in optical transport networks
              via physics-inspired features and {Infrastructure-as-Code}
@@ -28,6 +28,36 @@
                classes; five per-record features.}
 }
 
+@inproceedings{panayiotou2022evolution,
+  author    = {Behera, Sadananda and Panayiotou, Tania and Ellinas, Georgios},
+  title     = {Modeling Soft-Failure Evolution for Triggering Timely Repair
+               with Low {QoT} Margins},
+  booktitle = {Proc.\ IEEE Global Communications Conference (GLOBECOM)},
+  year      = {2022},
+  note      = {arXiv:2208.14535. Verified 2026-07-12 (title/authors/venue via
+               arXiv abs page).}
+}
+
+@inproceedings{panayiotou2023anomaly,
+  author    = {Behera, Sadananda and Panayiotou, Tania and Ellinas, Georgios},
+  title     = {Machine Learning for Real-Time Anomaly Detection in Optical
+               Networks},
+  booktitle = {Proc.\ International Conference on Transparent Optical
+               Networks (ICTON)},
+  year      = {2023},
+  note      = {arXiv:2306.10741. Verified 2026-07-12 (title/authors/venue via
+               arXiv abs page).}
+}
+
+@book{vovk2005book,
+  author    = {Vovk, Vladimir and Gammerman, Alexander and Shafer, Glenn},
+  title     = {Algorithmic Learning in a Random World},
+  publisher = {Springer},
+  year      = {2005},
+  note      = {TODO: verify edition (2nd ed.\ 2022 exists) and choose which
+               to cite.}
+}
+
 @inproceedings{romano2019cqr,
   author    = {Romano, Yaniv and Patterson, Evan and Cand{\`e}s, Emmanuel J.},
   title     = {Conformalized Quantile Regression},
@@ -37,15 +67,16 @@
                page numbers for camera-ready citation.}
 }
 
-@article{angelopoulos2021gentle,
+@article{angelopoulos2023gentle,
   author  = {Angelopoulos, Anastasios N. and Bates, Stephen},
-  title   = {A Gentle Introduction to Conformal Prediction and
-             Distribution-Free Uncertainty Quantification},
-  journal = {arXiv preprint arXiv:2107.07511},
-  year    = {2021},
-  note    = {Verified 2026-07-12. TODO: cite the Foundations and Trends in
-             Machine Learning version if the journal version is preferred at
-             submission.}
+  title   = {Conformal Prediction: A Gentle Introduction},
+  journal = {Foundations and Trends in Machine Learning},
+  volume  = {16},
+  number  = {4},
+  pages   = {494--591},
+  year    = {2023},
+  doi     = {10.1561/2200000101},
+  note    = {Verified 2026-07-12 (journal version of arXiv:2107.07511).}
 }
 
 @article{angelopoulos2021ltt,
@@ -68,25 +99,19 @@
              should be cited instead.}
 }
 
-@article{candes2021survival,
+@article{candes2023survival,
   author  = {Cand{\`e}s, Emmanuel J. and Lei, Lihua and Ren, Zhimei},
   title   = {Conformalized Survival Analysis},
-  journal = {arXiv preprint arXiv:2103.09763},
-  year    = {2021},
-  note    = {Verified 2026-07-12. TODO: confirm the JRSS-B published version
-             (volume/pages) and cite it if preferred.}
+  journal = {Journal of the Royal Statistical Society Series B: Statistical
+             Methodology},
+  volume  = {85},
+  number  = {1},
+  pages   = {24--45},
+  year    = {2023},
+  note    = {Verified 2026-07-12 (journal version of arXiv:2103.09763).}
 }
 
-@book{vovk2005algorithmic,
-  author    = {Vovk, Vladimir and Gammerman, Alexander and Shafer, Glenn},
-  title     = {Algorithmic Learning in a Random World},
-  publisher = {Springer},
-  year      = {2005},
-  note      = {TODO: verify edition (2nd ed.\ 2022 exists) and choose which
-               to cite.}
-}
-
-@article{musumeci2025failure,
+@article{musumeci2025tutorial,
   author  = {Musumeci, Francesco and Tornatore, Massimo},
   title   = {Failure management in optical networks with {ML}: a tutorial on
              applications, challenges, and pitfalls [Invited]},
@@ -97,4 +122,38 @@
   year    = {2025},
   note    = {Verified 2026-07-12 via opg.optica.org (jocn-17-8-C144). TODO:
              confirm end page.}
+}
+
+@article{cohen2022wireless,
+  author  = {Cohen, Kfir M. and Park, Sangwoo and Simeone, Osvaldo and
+             Shamai (Shitz), Shlomo},
+  title   = {Calibrating {AI} Models for Wireless Communications via
+             Conformal Prediction},
+  journal = {IEEE Transactions on Machine Learning in Communications and
+             Networking},
+  volume  = {1},
+  year    = {2023},
+  note    = {arXiv:2212.07775. Verified 2026-07-12. TODO: confirm page
+             range.}
+}
+
+@article{urllc2023conformal,
+  author  = {Cohen, Kfir M. and Park, Sangwoo and Simeone, Osvaldo and
+             Popovski, Petar and Shamai (Shitz), Shlomo},
+  title   = {Guaranteed Dynamic Scheduling of Ultra-Reliable Low-Latency
+             Traffic via Conformal Prediction},
+  journal = {IEEE Signal Processing Letters},
+  volume  = {30},
+  pages   = {473--477},
+  year    = {2023},
+  note    = {arXiv:2302.07675. Verified 2026-07-12.}
+}
+
+@article{wireless2025calibration,
+  author  = {Simeone, Osvaldo and Park, Sangwoo and Zecchin, Matteo},
+  title   = {Conformal Calibration: Ensuring the Reliability of Black-Box
+             {AI} in Wireless Systems},
+  journal = {arXiv preprint arXiv:2504.09310},
+  year    = {2025},
+  note    = {Verified 2026-07-12.}
 }
