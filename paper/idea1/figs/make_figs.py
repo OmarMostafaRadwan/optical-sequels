@@ -130,7 +130,9 @@ def f5():
     for r in e10["rows"]:
         if not r.get("certifiable"):
             continue
-        outlier = r["miss_rate"] > 0.3
+        # grouped-split geometry: LTT cells sit at miss 0.30-0.72; the broken
+        # axis isolates the operationally useless >0.5 cells
+        outlier = r["miss_rate"] > 0.5
         ax = axR if outlier else axL
         ax.scatter(r["miss_rate"], r["lead_mean"], s=52, zorder=3,
                    marker=seen_alpha[r["alpha_risk"]], color=CLS["edfa"],
@@ -148,7 +150,7 @@ def f5():
     # broken-axis cosmetics; y capped to the operationally relevant region
     # (the sweep continues to ~525 s lead at uncertified FMR >0.2, off-plot)
     axL.set_ylim(0, 145)
-    axL.set_xlim(0.05, 0.24); axR.set_xlim(0.62, 0.78)
+    axL.set_xlim(0.05, 0.45); axR.set_xlim(0.60, 0.78)
     axL.spines.right.set_visible(False)
     axR.spines.left.set_visible(False)
     axR.tick_params(left=False)
@@ -224,105 +226,105 @@ def f7():
 
 # ---- F2: interval fan on one real EDFA test trajectory -----------------------
 def f2():
-    """Deterministic regeneration (seed 0, frozen split); λ and q̂_side are READ
-    from the frozen e1.8b JSON (recommended cell q=0.25, α_risk=0.10)."""
-    cache = DATA / "fan_edfa_trajectory.json"
+    """F2 (v5): the certification-cost figure. Replaces the v4 fan plot,
+    whose premise (a guaranteed lead-time region clearing the budget) died
+    with the grouped split.
+
+    Left: certified operating points under both guarantee semantics on the
+    miss/lead plane — LTT (E1.10, high-probability) vs CRC (E1.14,
+    expectation-level) vs the uncertified fixed rule. Grouped split.
+    Right: the recurrence fingerprint — per-trajectory baseline OSNR vs
+    lightpath length, colored by class (368x between/within separation).
+    Fingerprint data cached to figs/data/fingerprint.json (deterministic
+    groupby over the raw benchmark; no model involved)."""
+    e10, e14 = load("e1.10"), load("e1.14")
+    cache = DATA / "fingerprint.json"
     if not cache.exists():
-        from xgboost import XGBRegressor
-        from idea1_conformal.experiments import prepare, Xy
-        from idea1_conformal.censored import simulate_alarms
         from common.data_loader import load_real
-
-        e8b = load("e1.8b")
-        cell = next((c for c in e8b["cells"] if c["gate_q"] == 0.25
-                     and c["alpha_risk"] == 0.10 and c.get("certifiable")), None)
-        if cell is None:
-            # concern-3 grouped split: the recommended cell is no longer
-            # certifiable and every certifiable cell's alarm-moment lower
-            # bound is vacuous (frac caught > budget = 0). The fan plot's
-            # premise (a guaranteed region clearing the 6.7 s budget) no
-            # longer holds, so regenerating it would misrepresent the result.
-            # Skip until the actuation section is rescoped (see
-            # FROZEN_NUMBERS_v3.md / SESSION_v3_TRAINING_OUTPUTS.md).
-            print("[figs] F2 SKIPPED — recommended cell (q=0.25, a_risk=0.10) "
-                  "not certifiable on the grouped split; alarm-moment bound "
-                  "vacuous. Superseded pending actuation rescope.",
-                  file=sys.stderr)
-            return
-        lam, qhat_side = cell["lambda_V1"], cell["qhat_side"]
-
-        env = prepare()
-        assert env["is_real"]
-        tau = env["tau"]
-        Xtr, ytr = Xy(env["train"])
-        appr = ~env["train"]["censored"].to_numpy()
-        kw = dict(n_estimators=200, max_depth=4, learning_rate=0.05,
-                  subsample=0.9, random_state=0, tree_method="hist", device="cuda")
-        heads = {}
-        for name, qa in (("lo", 0.05), ("gate25", 0.25), ("med", 0.50)):
-            m = XGBRegressor(objective="reg:quantileerror", quantile_alpha=qa, **kw)
-            m.fit(np.asarray(Xtr)[appr], np.asarray(ytr, float)[appr])
-            heads[name] = m
-
-        test = env["test"]
-        Xte, yte = Xy(test)
-        gate = np.clip(heads["gate25"].predict(Xte), 0, tau)
-        tids = test["trajectory_id"].to_numpy(); ts = test["t"].to_numpy()
-        series = {int(t): (ts[tids == t], gate[tids == t]) for t in np.unique(tids)}
-        alarms = simulate_alarms(series, lam)
-        tfm = test.groupby("trajectory_id")["t_fail"].first().to_dict()
-        cls = test.groupby("trajectory_id")["class"].first().to_dict()
-        caught = {t: a for t, a in alarms.items()
-                  if cls[t] == "edfa" and not np.isnan(tfm[t]) and a is not None
-                  and a < tfm[t]}
-        leads = {t: tfm[t] - a for t, a in caught.items()}
-        med = float(np.median(list(leads.values())))
-        tid = min(sorted(leads), key=lambda t: (abs(leads[t] - med), t))
-
-        m = tids == tid
-        lo = heads["lo"].predict(Xte[m])
-        lb = np.maximum(lo - qhat_side, 0.0)
-        osnr = (load_real().query("trajectory_id == @tid")
-                .set_index("t")["osnr"].reindex(ts[m]).to_numpy())
+        df = load_real()
+        g = df.groupby("trajectory_id")
+        base = df[df["t"] < 10].groupby("trajectory_id")["osnr"].mean()
         cache.write_text(json.dumps({
-            "tid": int(tid), "lambda_V1": lam, "qhat_side": qhat_side,
-            "alarm_t": int(caught[tid]), "t_fail": float(tfm[tid]),
-            "t": ts[m].tolist(), "osnr": osnr.tolist(),
-            "y_true": yte[m].tolist(),
-            "median_pred": np.clip(heads["med"].predict(Xte[m]), 0, tau).tolist(),
-            "gate25": gate[m].tolist(), "lb": lb.tolist(), "tau": tau}))
-
+            "length": g["lp_length_km"].first().tolist(),
+            "baseline_osnr": base.tolist(),
+            "class": g["class"].first().tolist()}))
     d = json.loads(cache.read_text())
-    t = np.asarray(d["t"]); tau = d["tau"]
-    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(5.8, 4.4), sharex=True)
-    ax1.plot(t, d["osnr"], color=CLS["edfa"], lw=0.9)
-    ax1.axhline(15.0, color="k", ls="--", lw=0.8)
-    ax1.text(t[8], 15.35, "15 dB hard threshold", fontsize=7.3)
-    ax1.set_ylabel("OSNR (dB)")
-    ax2.fill_between(t, d["lb"], tau, color=CLS["edfa"], alpha=0.14,
-                     label="guaranteed region [LB, τ)")
-    ax2.plot(t, d["y_true"], "k", lw=1.0, label="true TTF")
-    ax2.plot(t, d["median_pred"], color=NEUTRAL, lw=1.0, label="median prediction")
-    ax2.plot(t, d["lb"], color=ACCENT, lw=1.2,
-             label="one-sided conformal LB (E1.8b)")
-    for ax in (ax1, ax2):
-        ax.axvline(d["alarm_t"], color=ACCENT, ls=":", lw=1.1)
-        ax.axvline(d["t_fail"], color="k", ls=":", lw=0.9)
-    ia = int(np.where(t == d["alarm_t"])[0][0])
-    ax2.annotate(f"alarm (λ={d['lambda_V1']:.0f} gate)\nLB = {d['lb'][ia]:.1f} s "
-                 f"> 6.7 s budget\ntrue lead = {d['t_fail'] - d['alarm_t']:.0f} s",
-                 xy=(d["alarm_t"], d["lb"][ia]), xytext=(t[12], tau * 0.55),
-                 fontsize=7.3, arrowprops=dict(arrowstyle="->", lw=0.7))
-    ax1.text(d["t_fail"] + 6, ax1.get_ylim()[1] * 0.93, "failure", fontsize=7.3)
-    ax2.set_xlabel("time (s)"); ax2.set_ylabel("time-to-failure (s)")
-    ax2.set_ylim(0, tau * 1.03)
-    ax2.legend(frameon=False, fontsize=7, loc="upper right")
-    fig.savefig(FIGS / "F2_fan_edfa_trajectory.pdf")
+    L = np.asarray(d["length"]); B = np.asarray(d["baseline_osnr"])
+    K = np.asarray(d["class"])
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.0, 3.2))
+    # ---- left: miss/lead plane, both semantics ----------------------------
+    mk = {0.01: "s", 0.05: "o", 0.10: "D"}
+    # LTT drawn larger and UNDER the CRC markers: LTT's alpha=0.10 cells and
+    # CRC's alpha=0.05 cells select identical lambdas (same operating points),
+    # so the pink ring peeking out behind blue shows the coincidence honestly
+    for r in e10["rows"]:
+        if r.get("certifiable"):
+            ax1.scatter(r["miss_rate"], r["lead_mean"], s=95, zorder=3,
+                        marker=mk[r["alpha_risk"]], color=ACCENT,
+                        edgecolor="white", lw=0.5)
+    for r in e14["rows"]:
+        if r.get("certifiable"):
+            ax1.scatter(r["miss_rate"], r["lead_mean"], s=34, zorder=4,
+                        marker=mk[r["alpha_risk"]], color=CLS["edfa"],
+                        edgecolor="white", lw=0.4)
+    fr = e14["fixed_rule_reference"]
+    ax1.scatter(fr["miss_rate"], fr["lead_mean"], s=90, marker="X",
+                color="#000000", zorder=5)
+    ax1.annotate("fixed 60-s rule\n(uncertified)",
+                 (fr["miss_rate"], fr["lead_mean"]),
+                 textcoords="offset points", xytext=(8, -18), fontsize=6.8)
+    ax1.annotate("CRC α=0.10 gates:\nmiss = fixed rule,\nlonger lead",
+                 xy=(0.135, 79.4), xytext=(0.32, 95), fontsize=6.8,
+                 arrowprops=dict(arrowstyle="->", lw=0.7))
+    ax1.annotate("LTT cells:\nmiss ≥ 0.305", xy=(0.305, 29.0),
+                 xytext=(0.46, 45), fontsize=6.8,
+                 arrowprops=dict(arrowstyle="->", lw=0.7))
+    from matplotlib.lines import Line2D
+    handles = [
+        Line2D([], [], ls="none", marker="o", color=ACCENT,
+               label="LTT (high-probability)"),
+        Line2D([], [], ls="none", marker="o", color=CLS["edfa"],
+               label="CRC (expectation)"),
+        Line2D([], [], ls="none", marker="s", color="#777777", label="α=0.01"),
+        Line2D([], [], ls="none", marker="o", color="#777777", label="α=0.05"),
+        Line2D([], [], ls="none", marker="D", color="#777777", label="α=0.10"),
+    ]
+    ax1.legend(handles=handles, fontsize=6.3, frameon=False, loc="upper right",
+               ncol=1, borderaxespad=0.2)
+    ax1.set_xlabel("miss rate (test)")
+    ax1.set_ylabel("mean lead time (s, test)")
+    ax1.set_xlim(0.05, 1.0); ax1.set_ylim(0, 115)
+    ax1.grid(alpha=0.3, lw=0.5)
+    ax1.set_title("certified gates: two guarantee semantics", fontsize=8.5)
+    # ---- right: the recurrence fingerprint --------------------------------
+    # no-failure/ECL/EDFA siblings coincide to <= 0.04 dB, so their points
+    # overlay into one curve — that IS the finding; annotate it rather than
+    # pretend three visible clouds exist
+    for cls_name in ("edfa", "ecl", "no_failure", "nli"):
+        m = K == cls_name
+        ax2.scatter(L[m], B[m], s=1.2, color=CLS[cls_name], alpha=0.45,
+                    label=cls_name.replace("_", "-"), rasterized=True)
+    ax2.annotate("upper curve: no-failure, ECL and\nEDFA siblings coincide "
+                 "(≤0.04 dB)", xy=(1500, 19.6), xytext=(2100, 22.6),
+                 fontsize=6.6, arrowprops=dict(arrowstyle="->", lw=0.7))
+    ax2.annotate("NLI siblings shifted −1.6 dB", xy=(1500, 17.4),
+                 xytext=(2500, 15.6), fontsize=6.6,
+                 arrowprops=dict(arrowstyle="->", lw=0.7))
+    ax2.annotate("368× between/within separation:\nbaseline OSNR is a "
+                 "plant fingerprint", xy=(230, 14.4), fontsize=6.6)
+    ax2.set_xlabel("lightpath length (km)")
+    ax2.set_ylabel("baseline OSNR (dB, mean of first 10 s)")
+    ax2.grid(alpha=0.3, lw=0.5)
+    ax2.legend(fontsize=6.3, frameon=False, loc="upper right",
+               markerscale=6, handletextpad=0.3)
+    ax2.set_title("the recurrence fingerprint", fontsize=8.5)
+    fig.savefig(FIGS / "F2_certification_cost.pdf", dpi=300)
     plt.close(fig)
 
 
 if __name__ == "__main__":
-    for fn in (f1, f3, f4, f5, f6, f7, f2):   # F2 last (slow: env + GPU fits)
+    for fn in (f1, f3, f4, f5, f6, f7, f2):   # F2 last (loads raw data once)
         print(f"[figs] {fn.__name__}", file=sys.stderr, flush=True)
         fn()
     print("[figs] done", file=sys.stderr)

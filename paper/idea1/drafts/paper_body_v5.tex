@@ -1,0 +1,476 @@
+% ============================================================================
+% PAPER BODY v5 — full rescope (chat session, Fable 5, 2026-07-12)
+% Replaces the ENTIRE prose of main.tex: new title, abstract, all sections.
+% Numbers: results-freeze-v3 (grouped split) + results-freeze-v4 (E1.14 CRC).
+% Semantic cite keys as before + NEW: kapoor2023leakage, tampu2022oct,
+% joeres2025datasail (already added to refs.bib per E1.14 step 4).
+% Old-split numbers appear ONLY as the labeled "recurrent-split" comparison.
+% ============================================================================
+
+% ---------------------------- TITLE ------------------------------------------
+\title{Valid Uncertainty Quantification for Optical Soft-Failure Prediction:
+Hidden Benchmark Structure and the True Cost of Certified Actuation}
+% Alternative (if co-authors prefer continuity with the predecessor):
+% "Conformal Time-to-Failure Prediction for Optical Transport Networks:
+%  Guarantees, a Benchmark's Hidden Structure, and the Data Cost of
+%  Certified Actuation"
+
+% ---------------------------- ABSTRACT ---------------------------------------
+\begin{abstract}
+Machine-learning failure prediction is entering optical network operations,
+but the automation it triggers acts on point estimates that carry no
+guarantee. We present, to our knowledge, the first conformal prediction
+framework for optical soft-failure management, and use it to establish three
+results on a public four-class soft-failure benchmark (2.7\,M records). First,
+the constructive result: trajectory-level, censoring-aware conformalized
+quantile regression yields valid time-to-failure intervals (0.988 empirical
+coverage at 0.90 nominal, under 67\% target censoring, with per-class Mondrian
+guarantees), where naive sample-level calibration carries no guarantee under
+trajectory dependence. Second, a benchmark integrity result: we document a
+previously unreported recurrence structure in the benchmark --- its 3{,}024
+trajectories are 756 physical lightpaths instantiated once per failure class,
+each carrying a near-noiseless plant fingerprint (baseline-OSNR
+between-lightpath spread 368$\times$ the within-trajectory noise) --- so all
+prior evaluations on it, including our own earlier work, measure
+generalization to \emph{seen} plant. Re-splitting at the lightpath level
+costs only $+8.9\%$ point-prediction error, but collapses the number of
+independent calibration units from an apparent 302 to a true 113, and this
+collapse is decisive for certification. Third, the certification-cost result:
+with honest counting, high-probability (Learn-then-Test) certification of the
+automated-migration gate admits no operationally useful operating point on
+this benchmark, whereas expectation-level (conformal risk control)
+certification recovers gates that match an industry-style fixed rule's miss
+rate (0.135) with longer mean lead (73--79\,s vs.\ 60\,s) --- at the
+explicitly weaker guarantee $\mathbb{E}[\mathrm{FMR}] \le \alpha$, whose
+limitation the test draw itself illustrates (realized false-migration rate
+0.139 at $\alpha{=}0.10$). A certified lower bound on the lead time remaining
+at alarm moments is unattainable at this data scale under either semantics:
+113 independent lightpaths suffice for a usable certified gate \emph{or} the
+data split its lead-time bound requires, not both. We derive the
+calibration-sample arithmetic behind these boundaries, turning statistical
+guarantees --- and their failure modes, including the false certifiability
+produced by recurrence-inflated sample counts --- into concrete engineering
+requirements for self-driving optical networks.
+\end{abstract}
+
+% ---------------------------- I. INTRODUCTION ---------------------------------
+\section{Introduction}\label{sec:intro}
+
+Optical transport networks carry the overwhelming majority of global Internet
+traffic, and their operation is shifting from reactive to proactive fault
+management: machine-learning models predict soft failures --- gradual OSNR
+degradations from amplifier aging or accumulating nonlinear interference ---
+before they escalate, and automation reroutes traffic preemptively. Our
+previous work~\cite{predecessor} demonstrated a complete loop of this kind:
+a tree-ensemble regressor predicts time-to-failure (TTF) from
+physics-inspired telemetry features, and an Infrastructure-as-Code (IaC)
+orchestration layer executes make-before-break migration within a measured
+6.7\,s end-to-end budget.
+
+This progress exposes a trust gap. The automation acts on an uncertified
+point estimate --- migration fires when predicted TTF crosses a hand-tuned
+threshold --- and nothing tells the operator how often that decision will be
+wrong. A recent tutorial in this journal identifies uncertainty
+quantification as a critical open challenge for ML-based failure
+management~\cite{musumeci2025tutorial}, and the concern is concrete: a false
+migration consumes protection capacity and operator attention; a missed
+failure defeats the system's purpose; and no test-set accuracy converts a
+point prediction into a statement an operator can act on with known risk.
+
+Conformal prediction~\cite{vovk2005book,angelopoulos2023gentle} offers the
+missing ingredient --- distribution-free, finite-sample guarantees that hold
+for any underlying model --- and its risk-control
+extensions~\cite{angelopoulos2021ltt,angelopoulos2022crc} certify decision
+rules, not just predictions. These tools have entered wireless
+communications~\cite{cohen2022wireless,urllc2023conformal,wireless2025calibration}
+but, to our knowledge, never optical failure management. Bringing them here
+required solving three problems the wireless line does not face: telemetry
+arrives as \emph{trajectories} whose internal dependence voids naive
+calibration; the TTF target is heavily \emph{censored} (two-thirds of
+observation windows end without failure); and the operationally relevant
+guarantees attach to \emph{actuation} --- the false-migration rate of the
+gate and the time provably remaining when it fires --- at data-dependent
+alarm moments.
+
+We built that framework. Then, in pre-submission adversarial review of our
+own results, we asked a question about the benchmark that, as far as we can
+determine, no prior user had asked --- and the answer restructured this
+paper. The public benchmark's 3{,}024 trajectories are not independent: they
+are 756 physical lightpaths, each instantiated once per failure class, and
+each lightpath carries a static fingerprint (through its baseline OSNR) 368
+times stronger than the telemetry noise. Under the trajectory-level splits
+used by all prior work on this benchmark --- the dataset creators' own
+studies and our earlier paper included --- 94\% of test trajectories have a
+same-lightpath sibling in training. Prior results therefore measure
+generalization to \emph{seen} plant. Entity-level leakage of this kind is a
+documented hazard across ML domains~\cite{kapoor2023leakage,tampu2022oct};
+we provide its first documentation in optical network benchmarking, quantify
+its mechanism, and release the corrected lightpath-grouped protocol.
+
+Re-evaluating everything under the honest protocol produced a sharper and,
+we will argue, more useful paper than the one we set out to write. The
+prediction pipeline survives essentially intact ($+8.9\%$ error on unseen
+plant). The validity of every conformal construction survives. What changes
+is \emph{certifiability}: honest counting collapses the independent
+calibration units from an apparent 302 to a true 113, and at that scale
+high-probability certification of the migration gate admits no useful
+operating point --- the apparent certifiability of the recurrent split was
+manufactured by inflated sample counts. Expectation-level certification
+partially recovers the gate, at a guarantee weakness the data itself
+displays; a certified lead-time bound remains out of reach under either
+semantics. The boundaries have exact arithmetic, which we derive.
+
+Our contributions are:
+\begin{enumerate}
+\item \textbf{To our knowledge, the first valid conformal UQ framework for
+optical failure prediction}, evaluated on unseen plant: trajectory-level,
+censoring-aware conformalized quantile regression (0.988 coverage at 0.90
+nominal under 67\% censoring), two censoring treatments, Mondrian per-class
+guarantees, and the finding that valid intervals for censored TTF are
+effectively one-sided --- all interval information lives in the lower bound.
+\item \textbf{Discovery and characterization of hidden recurrence structure
+in a public benchmark.} We show the benchmark's trajectories cluster into
+lightpath quadruples with a 368$\times$ plant fingerprint, quantify the
+resulting seen-plant bias of all prior evaluations (including our
+own~\cite{predecessor}: $+8.9\%$ MAE, leaving its conclusions intact), and
+release a leakage-free lightpath-grouped protocol.
+\item \textbf{The certification-cost analysis.} Honest lightpath-level
+counting makes high-probability (LTT) gate certification operationally
+useless at this data scale (best certified miss rate 0.305 vs.\ the fixed
+rule's 0.135), and we show the recurrent split's apparent certifiability was
+false --- a concrete instance of inflated sample counts producing worthless
+certificates. We derive the sample-size arithmetic
+($n \ge 59$ / $\ge 298$ independent stable lightpaths for
+$\alpha_{\mathrm{risk}}{=}0.05$/$0.01$ at 95\% confidence).
+\item \textbf{The guarantee-semantics frontier.} Expectation-level
+certification (conformal risk control) recovers gates matching the fixed
+rule's miss rate with longer lead (73--79 vs.\ 60\,s) at
+$n{=}113$ --- and we state its price plainly: the guarantee is on the
+average, and the realized test draw (FMR 0.139 at $\alpha{=}0.10$)
+illustrates exactly what it does not promise. A certified alarm-moment
+lead-time bound is unattainable under either semantics at this scale: the
+data suffices for a usable certified gate \emph{or} the independent split
+the bound requires, not both --- a joint budget constraint, compounded by
+the gate--bound coupling we identify, that any certified
+prediction-to-action system must confront.
+\end{enumerate}
+
+% Roadmap paragraph: II related work; III benchmark/target/building blocks;
+% IV the hidden structure and corrected protocol; V valid intervals;
+% VI certification under both semantics; VII shift and scope; VIII discussion;
+% IX conclusion.
+
+% ---------------------------- II. RELATED WORK --------------------------------
+\section{Related Work}\label{sec:related}
+
+\subsection{Machine Learning for Optical Failure Management}
+% Unchanged from v4 except final sentence:
+% ... it serves here as the baseline whose evaluation protocol we correct and
+% whose decision layer we attempt to certify.
+[KEEP v4 §II-A with that one-sentence change.]
+
+\subsection{Conformal Prediction and Risk Control}
+[KEEP v4 §II-B verbatim.]
+
+\subsection{Conformal Methods in Communications}
+[KEEP v4 §II-C verbatim.]
+
+\subsection{Entity-Level Leakage in ML Benchmarks}
+Leakage through repeated entities --- multiple data points from the same
+patient, vehicle, or site crossing a random split --- is a documented failure
+mode across applied ML~\cite{kapoor2023leakage}: per-image versus per-subject
+splitting inflates medical-imaging accuracy by up to 30
+points~\cite{tampu2022oct}, and dedicated tooling now exists for
+leakage-aware splitting~\cite{joeres2025datasail}. Section~\ref{sec:structure}
+provides, to our knowledge, the first documentation of this hazard in optical
+network benchmarking, with an unusually strong leakage channel: a static
+plant fingerprint two orders of magnitude above the telemetry noise.
+
+% ---------------------------- III. PRELIMINARIES ------------------------------
+\section{Preliminaries}\label{sec:prelim}
+
+\subsection{Benchmark and Target}
+[KEEP v4 §III-A through the sentence ending "...almost surely censored under
+(1)," then REPLACE the simulator-provenance sentence with:]
+The benchmark derives from a network simulator rather than field
+telemetry~\cite{predecessor}; the guarantees studied here are properties of
+the calibration methodology and transfer to field data exactly to the extent
+that calibration data from the deployment domain are available
+(Sec.~\ref{sec:robustness}). A further structural property of the benchmark
+--- unreported prior to this work and consequential for everything that
+follows --- is established in Sec.~\ref{sec:structure}, and all results in
+this paper use the corrected splitting protocol defined there
+(492/113/151 lightpaths $=$ 1968/452/604 trajectories for
+train/validation/test; test censored fraction 0.669).
+
+\subsection{Conformal Building Blocks}
+[KEEP v4 §III-C verbatim, renumbered III-B.]
+% NOTE: v4 §III-B "Baseline Reproduction" moves into §IV as the bridge.
+
+% ------------------- IV. HIDDEN STRUCTURE (NEW SECTION) -----------------------
+\section{The Benchmark's Hidden Structure and the Corrected Protocol}
+\label{sec:structure}
+
+\subsection{Recurrence Diagnostic}
+The raw benchmark interleaves classes with period four:
+$\mathrm{class}(k) = k \bmod 4$ over trajectory index $k$, cycling
+no-failure, ECL, EDFA, NLI. The consecutive quadruple
+$(4k, 4k{+}1, 4k{+}2, 4k{+}3)$ is \emph{one physical lightpath instantiated
+once per class}: lightpath length --- the only per-trajectory constant ---
+is identical across the four members of all 756/756 quadruples (maximum
+difference 0\,km), and the per-class sorted length multisets are elementwise
+identical. Lengths take only 360 unique integer values over 218--5051\,km,
+so length alone resolves identity only to a length group; the quadruple
+structure resolves it exactly.
+
+\subsection{The Fingerprint: How Plant Identity Leaks Through OSNR}
+Lightpath length is not among our features, but it does not need to be.
+Baseline OSNR (mean over the first ten samples) is a near-deterministic
+function of length (Spearman $-0.9989$ within class; $r^2 \approx 0.888$),
+and it is a near-noiseless fingerprint: between-trajectory baseline spread is
+\textbf{368$\times$} the within-trajectory early noise (2.64\,dB vs.\
+0.0072\,dB), and sibling instances of one lightpath agree to 0.0045\,dB. Any
+feature set containing OSNR level --- ours, the dataset creators', and
+plausibly any future user's --- therefore encodes plant identity. Under the
+trajectory-level split of our earlier work~\cite{predecessor} (and the
+creators' original protocol, whose test set is the temporal continuation of
+the \emph{same} lightpaths), 94.0\% of test trajectories have a
+same-lightpath sibling in training. We emphasize what this is and is not:
+each lightpath appears exactly once per class, so plant identity carries no
+label information --- this is not label leakage, and no classifier
+"cheats" --- but test plant is seen plant, trajectories are not i.i.d.\
+(the i.i.d.\ unit is the quadruple), and every calibration procedure that
+counts trajectories as independent units overcounts by up to a factor of
+four.
+
+\subsection{Corrected Protocol and the Cost of Honesty}
+We re-split with the lightpath quadruple as the sampling unit (seed 42;
+492/113/151 lightpaths; zero cross-partition lightpath overlap; exact class
+balance), draw one trajectory per calibration lightpath for conformal
+calibration (restoring i.i.d.\ scores; the all-trajectory variant is
+reported as robustness), count actuation risks with one Bernoulli per
+validation lightpath, and cluster all bootstrap resampling at the lightpath
+level. All results in this paper use this protocol.
+
+The cost to point prediction is modest and quantifies the seen-plant bias of
+prior evaluations: reproducing the predictor of~\cite{predecessor} from its
+published specification yields 78.04\,s MAE (95\% CI $[77.99, 78.10]$, 10
+seeds) under the recurrent trajectory-level protocol --- consistent with its
+published $73.23$\,s within the pre-specified split-variance tolerance,
+confirming faithful re-implementation --- and \textbf{84.95}\,s (CI
+$[84.87, 85.02]$; $R^2{=}0.786$) on genuinely unseen plant: a $+8.9\%$
+degradation. The predictor of~\cite{predecessor} therefore generalizes to
+unseen lightpaths, and that paper's conclusions (a $\sim$6$\times$ advantage
+over heuristic baselines; feature-set dominance over model capacity) are
+unaffected. What the recurrence does overturn is not prediction but
+\emph{certification}, as Sec.~\ref{sec:actuation} shows: the honest count of
+independent calibration units falls from an apparent 302 stable trajectories
+to a true 113 lightpaths, and certification lives and dies by that number.
+
+% ------------------- V. VALID INTERVALS (grouped numbers) ---------------------
+\section{Valid Prediction Intervals for Censored TTF}\label{sec:intervals}
+
+\subsection{Exchangeability and Trajectory-Level Calibration}
+[Rewrite of v4 §IV-A with grouped numbers and lightpath framing:]
+Naive split conformal treats every timestep as an exchangeable unit;
+telemetry violates this twice over --- within trajectories, and, on this
+benchmark, within lightpath quadruples (Sec.~\ref{sec:structure}). Empirically,
+sample-level calibration under-covers at the point estimate (0.8972 at 0.90
+nominal; lightpath-clustered 95\% bootstrap CI $[0.877, 0.916]$, overlapping
+nominal --- we report this transparently) and, more importantly, carries no
+validity guarantee under dependence. Calibrating with \emph{one score per
+calibration lightpath} ($n{=}113$; maximum residual per drawn trajectory, a
+conservative choice) restores exchangeability across the benchmark's true
+i.i.d.\ unit: 0.9850 coverage (clustered CI $[0.972, 0.995]$); the
+all-trajectory variant agrees (0.9857), indicating the quadruple dependence
+is mild for interval calibration even though it is decisive for actuation
+certification below.
+[KEEP the max-score conservatism paragraph from v4 §IV-A, unchanged.]
+
+\subsection{Conformalized Quantile Regression}
+Lightpath-calibrated CQR attains 0.9875 coverage (10 seeds, CI
+$[0.9870, 0.9881]$; clustered CI $[0.981, 0.993]$) at mean clipped width
+522.3\,s (CI $[519.6, 525.0]$), with class-adaptive widths (393/393/580/734\,s
+for no-failure/ECL/EDFA/NLI). Quantile crossing is absent in final intervals.
+The unconformalized heads alone reach 0.9705 coverage at 470.6\,s width ---
+nominally adequate on this draw but carrying no finite-sample assurance; the
+conformal layer converts the empirical accident into a distribution-free
+guarantee at a 51.7\,s width cost (Table~\ref{tab:rawq}).
+
+\subsection{Censoring-Aware Constructions}
+[KEEP v4 §IV-C structure; grouped numbers:] Treatment A (three-route,
+cap-aware): 0.9818 coverage, mean width 325.6\,s, median 88.1\,s; stage-1
+routing error 0.1167 on validation, absorbed by design. Treatment B
+(interval-censored): 0.9878 at 524.4\,s. Both valid; A's quantile heads feed
+the actuation stage.
+
+\subsection{Per-Class Guarantees}
+Mondrian calibration (no per-lightpath draw needed --- each class already
+holds one trajectory per lightpath): per-class coverage
+1.000/1.000/0.978/0.984 at widths 327/327/590/744\,s; overall 0.9906 at
+497.0\,s.
+
+\subsection{Interval Geometry}
+[KEEP v4 §IV-E with grouped numbers:] upper bound cap-pinned in every
+time-until-failure bin (intervals effectively one-sided $[\mathrm{LB},
+\tau)$); marginal NLI-vs-EDFA width gap (733.9 vs.\ 577.4\,s) reverses under
+counterfactual sample-mix reweighting (577.5 vs.\ 735.5) --- a composition
+effect; conditionally EDFA is the harder class, consistent
+with~\cite{predecessor}.
+
+% ------------------- VI. CERTIFIED ACTUATION (rewritten) ----------------------
+\section{Certifying the Migration Gate: Two Guarantee Semantics and Their
+Data Cost}\label{sec:actuation}
+
+\subsection{Setup and the Sample-Size Arithmetic}
+[KEEP v4 §V-A gate definition (score $g$, threshold $\lambda$, persistence 3,
+FMR risk), then REPLACE the counting and arithmetic:]
+The controlled risk is the false-migration rate at the \emph{lightpath}
+level: one Bernoulli per stable validation lightpath (alarm on any of its
+stable-class siblings). High-probability certification via
+Learn-then-Test~\cite{angelopoulos2021ltt} retains the largest $\lambda$
+whose Clopper--Pearson 95\% upper bound on validation FMR stays below
+$\alpha_{\mathrm{risk}}$; with $n$ independent stable lightpaths and zero
+observed false migrations the bound is $1 - \delta^{1/n}$, so
+$\alpha_{\mathrm{risk}}{=}0.05$ at $\delta{=}0.05$ requires $n \ge 59$ and
+$0.01$ requires $n \ge 298$. Our validation partition provides
+$n{=}113$ --- and here the recurrence structure becomes decisive: the
+recurrent split appeared to provide 302 independent units and certified
+usable gates; honest counting shows those certificates were artifacts of
+inflated $n$. False certifiability is the quantitative danger of
+entity-level leakage for risk-controlled systems, and to our knowledge this
+is its first documented instance.
+
+\subsection{High-Probability Certification Fails Operationally}
+At $n{=}113$ the minimum achievable Clopper--Pearson bound (zero violations)
+is 0.0262, so $\alpha_{\mathrm{risk}}{=}0.01$ is never certifiable, and the
+certifiable cells select gates so tight ($\hat\lambda \in [10, 40]$) that
+they alarm only at states where failure is already unambiguous: best
+certified miss rate \textbf{0.305} against the fixed 60-s rule's 0.135
+(mean lead 29 vs.\ 60.5\,s; Table~\ref{tab:frontier}). This is the paper's
+gate--bound coupling (Sec.~\ref{sec:coupling}) operating as the dominant
+regime rather than a corner case: tight risk budgets at small $n$ force
+alarms past the point of useful anticipation. Under high-probability
+semantics, this benchmark cannot certify a useful autonomous gate ---
+a negative result we state without softening, and whose remedy is exactly
+quantified: more independent plant.
+
+\subsection{Expectation-Level Certification Partially Recovers the Gate}
+Conformal risk control~\cite{angelopoulos2022crc} certifies the weaker
+statement $\mathbb{E}[\mathrm{FMR}] \le \alpha_{\mathrm{risk}}$ over the
+joint calibration/test draw; for a bounded monotone risk its finite-sample
+condition tolerates $k \le \lfloor \alpha(n{+}1) \rfloor - 1$ validation
+violations ($k \le 10/4/0$ at $\alpha = 0.10/0.05/0.01$ with $n{=}113$),
+dramatically loosening the certified gates: at
+$\alpha_{\mathrm{risk}}{=}0.10$, all three gate quantiles certify
+$\lambda \in [55, 110]$ and \textbf{match the fixed rule's miss rate exactly
+(0.135, the same 173 catches) while exceeding its mean lead (73.5--79.4\,s
+vs.\ 60.5\,s)}, with 99.4\% of caught failures leading the 6.7\,s
+orchestration budget (Table~\ref{tab:crc}). Even $\alpha{=}0.01$ becomes
+feasible (requiring only $n > 99$), though the resulting gate is
+operationally useless (miss 0.94) --- feasibility and usefulness separate
+under both semantics.
+
+The price must be stated as plainly as the gain. The guarantee is an
+expectation, not a high-probability bound, and the test draw itself
+illustrates the difference: the realized lightpath-level FMR at the
+$\alpha{=}0.10$ cells is \textbf{0.139} --- above the budget in this single
+draw, fully consistent with $\mathbb{E}[\mathrm{FMR}] \le 0.10$ (the 95\%
+sampling interval at $n_{\mathrm{test}}{=}151$ spans $\approx[0.08, 0.20]$),
+and exactly the outcome an operator relying on a per-deployment protection
+would not be protected against. The choice between semantics is thus a
+genuine engineering decision: average-case certification at achievable data
+scales, or per-deployment confidence at data scales this benchmark does not
+provide. We know of no prior work that exhibits this frontier on a concrete
+networking system.
+
+\subsection{The Lead-Time Bound Is Unattainable at This Scale}
+\label{sec:leadtime}
+[KEEP v4 §V-C's construction paragraph (V1/V2, alarm-moment one-sided score,
+validity argument) verbatim, then REPLACE the results paragraph:]
+Under honest counting the construction runs out of data. The $V_1/V_2$
+lightpath split leaves 56 lightpaths for gate calibration --- beneath even
+CRC's comfort at tight budgets --- and the gates certifiable there revert to
+the tight-$\lambda$ regime (miss 0.305 at the best CRC cell), where the
+informative lower quantile has already collapsed (raw $q_{\mathrm{lo}}$
+median 0.0\,s at alarm moments): the resulting bound is valid but empty
+(coverage 0.966; median guaranteed lead 0.0\,s; 3.6\% of caught failures
+provably clear the 6.7\,s budget). The naive symmetric-interval bound is
+vacuous by construction (0\% everywhere), so the negative result holds
+across both the naive and the alarm-moment constructions and both guarantee
+semantics. The sharp form of the finding: \textbf{113 independent lightpaths
+fund a usable expectation-certified gate or the independent split an
+alarm-moment lead-time bound requires --- not both.} Certified lead time is
+not impossible; it is a second, additive data budget, and we give its
+arithmetic so operators can procure for it.
+
+\subsection{Gate--Bound Coupling}\label{sec:coupling}
+[KEEP v4 §V-D's mechanism paragraph, reframed one notch: on this data scale
+the coupling is the dominant regime, not a corner case; tight gates fire only
+after the informative quantile collapses, so risk budget, calibration size,
+and lead-time certifiability must be co-designed. Multiplicity: Bonferroni
+across the 9-cell grid moves the best bound to 0.1061 > 0.10; per-cell
+certificates are marginal statements, the single deployed cell's certificate
+is the operationally relevant one --- KEEP v4's honest paragraph.]
+
+% ------------------- VII. ROBUSTNESS AND SCOPE --------------------------------
+\section{Robustness and Scope}\label{sec:robustness}
+\subsection{Guarantees Under Distribution Shift}
+[KEEP v4 §VI-A; grouped numbers: in-domain 0.9878; benchmark→synth raw
+0.2686 / clipped 0.7846 / approaching 0.5246; synth→benchmark 0.2830 /
+0.2830 / 0.8547. Narrative unchanged: cap mismatch dominates; residual is
+genuine exchangeability violation; guarantees do not travel.]
+\subsection{Honest Scope}
+[KEEP v4 §VI-B, adding one clause: the recurrence finding
+(Sec.~\ref{sec:structure}) itself generalizes as a caution --- any benchmark
+whose entities recur across conditions will inflate certification sample
+counts unless risks are counted at the entity level.]
+
+% ------------------- VIII. DISCUSSION ------------------------------------------
+\section{Discussion}\label{sec:discussion}
+What certification buys an operator is contractability --- risk budgets,
+coverage levels, and lead-time guarantees an operations center can write
+into policy and audit. What this paper adds is the honest price list. The
+interval layer is cheap: validity survives dependence, censoring, and unseen
+plant. The actuation layer is where data costs bind: high-probability gate
+certification needs hundreds of independent stable entities; expectation
+certification needs half that, and buys a weaker promise whose realized-draw
+behavior we exhibit; a certified lead-time floor is a second, additive
+budget. The recurrence discovery converts these from abstractions into a
+concrete warning --- our own earlier evaluation, and the benchmark
+creators', counted dependent entities as independent, and on the recurrent
+split this manufactured certificates that the honest split revealed as
+worthless. We suggest the field adopt entity-grouped protocols for this
+benchmark (ours is released), and, more generally, that certification
+claims in ML-for-networking report the number of \emph{independent} risk
+units alongside the guarantee --- since, as we demonstrate, the certificate
+is only as real as that count. The negative results remain load-bearing:
+the LTT collapse, the vacuous lead-time bound, the non-transferability of
+guarantees across domains, and the realized CRC draw are each a deployment
+hazard this framework renders visible, quantified, and procurable-against
+rather than silent.
+
+% ------------------- IX. CONCLUSION --------------------------------------------
+\section{Conclusion}\label{sec:conclusion}
+We presented, to our knowledge, the first conformal prediction framework for
+optical soft-failure management, established its validity on genuinely
+unseen plant (0.988 coverage under 67\% censoring, with per-class
+guarantees), and used it to expose two things the field did not know: a
+public benchmark's hidden lightpath-recurrence structure, whose 368$\times$
+plant fingerprint makes all prior evaluations on it seen-plant evaluations
+(with modest effect on prediction, $+8.9\%$, but decisive effect on
+certification); and the true data cost of certified actuation ---
+high-probability gate certification is out of reach at 113 independent
+lightpaths, expectation-level certification recovers a gate matching an
+industry-style rule at a precisely characterized weakening of the promise,
+and a certified lead-time floor is a second data budget this benchmark
+cannot fund. The constructive framework, the corrected protocol, the
+arithmetic, and every number's provenance are released for reuse. Extending
+the framework to multi-channel telemetry, to streaming recalibration under
+drift, and --- most importantly --- to benchmarks with enough independent
+plant to fund full certification constitute the next steps of this program.
+
+% ------------------- DATA AND CODE AVAILABILITY -------------------------------
+[KEEP v4 section; update release tag to results-freeze-v4 and add: "including
+the lightpath-grouped split (split_grouped_seed42.json) and the recurrence
+diagnostic."]

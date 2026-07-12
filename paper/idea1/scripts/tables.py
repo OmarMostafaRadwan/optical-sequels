@@ -101,17 +101,27 @@ def tab_guaranteed_lead():
             f"{c['alpha_risk']:.2f} & {c['lambda_V1']:.0f} & {cov} & "
             f"{t['LB']['median']:.1f} & {f(t['frac_LB_gt_budget'],3)} & "
             f"{f(t['frac_LB_gt_budget_caught_only'],3)} & {t['n_caught']} \\\\")
+    # E1.14 CRC-gated rerun (valid-but-empty row): the best CRC cell's V1 gate
+    crc = load("e1.14").get("e1_8b_crc_rerun")
+    if isinstance(crc, dict) and crc.get("certifiable"):
+        t = crc["test_alarm_moment"]
+        rows.append(
+            f"alarm-moment, CRC gate (E1.14) & V1/V2 & {crc['gate_q']:.2f} & "
+            f"{crc['alpha_risk']:.2f} & {crc['lambda_V1']:.0f} & "
+            f"{f(t['lb_coverage'],3)} & {t['LB_median']:.1f} & "
+            f"{f(t['frac_LB_gt_budget'],3)} & "
+            f"{f(t['frac_LB_gt_budget_caught_only'],3)} & {t['n_caught']} \\\\")
     body = (
         "\\begin{table*}[!t]\n\\centering\n"
         "\\caption{Guaranteed lead time at alarm moments (bound level "
-        "$1-\\alpha=0.90$). The symmetric-interval bound is vacuous; the "
-        "alarm-moment one-sided bound (V1/V2 protocol, lightpath-level) "
-        "restores the guarantee. "
+        "$1-\\alpha=0.90$). Under honest lightpath-level counting every row "
+        "is valid but empty: the symmetric bound is vacuous by construction, "
+        "the LTT-gated cells that certify at all fire too late for a "
+        "nonzero bound, and even the CRC-gated rerun (last row) certifies "
+        "only 3.6\\% of caught failures above the 6.7\\,s budget. "
         "LB coverage is the guarantee-matched per-lightpath rate, target "
-        "$\\geq 0.90$; the bracketed interval is the 95\\% "
-        "lightpath-clustered bootstrap CI for the recommended cell. Rows are "
-        "not directly comparable across protocols; see "
-        "Sec.~\\ref{sec:coupling}.}\n"
+        "$\\geq 0.90$. Rows are not directly comparable across protocols; "
+        "see Sec.~\\ref{sec:coupling}.}\n"
         "\\label{tab:lead}\n"
         "\\begin{tabular}{llcccccccc}\n\\toprule\n"
         "bound & protocol & $q$ & $\\alpha_{\\mathrm{risk}}$ & $\\hat\\lambda$ & "
@@ -218,6 +228,73 @@ def tab_censoring():
     write("tab_censoring.tex", "results/e1.5/result.json", body)
 
 
+# ---- Table: CRC-certified gates at alpha_risk=0.10 (E1.14) -------------------
+def tab_crc():
+    e = load("e1.14")
+    rows = []
+    for r in e["rows"]:
+        if not (r.get("certifiable") and r["alpha_risk"] == 0.10):
+            continue
+        rows.append(
+            f"CRC, $q={r['gate_q']:.2f}$ & {r['lambda']:.0f} & "
+            f"$\\mathbb{{E}}[\\mathrm{{FMR}}] \\le 0.10$ & "
+            f"{f(r['false_migration_rate_lightpath'],3)} & "
+            f"{f(r['miss_rate'],3)} & {r['n_caught']} & "
+            f"{r['lead_mean']:.1f} & {f(r['frac_lead_gt_budget'],3)} \\\\")
+    fr = e["fixed_rule_reference"]
+    e17 = load("e1.7")["fixed_60s_point_rule_test"]
+    rows.append("\\midrule\nfixed 60-s rule & 60 & none & "
+                f"{f(e17['false_migration_rate_lightpath'],3)} & "
+                f"{f(fr['miss_rate'],3)} & {e17['n_caught']} & "
+                f"{fr['lead_mean']:.1f} & "
+                f"{f(e17['frac_lead_gt_budget'],3)} \\\\")
+    body = (
+        "\\begin{table*}[!t]\n\\centering\n"
+        "\\caption{Expectation-level (CRC) certified gates at "
+        "$\\alpha_{\\mathrm{risk}}=0.10$ versus the uncertified fixed rule "
+        "(E1.14; lightpath-grouped split, "
+        f"$n={e['n_val_lightpaths']}$ validation lightpaths). All three "
+        "certified gates match the fixed rule's miss rate and exceed its "
+        "mean lead. The realized test FMR column is the honest caveat: the "
+        "CRC guarantee holds in expectation over calibration+test draws, "
+        "and this single draw realizes 0.139 at the 0.10 budget "
+        "(95\\% sampling interval $\\approx[0.08, 0.20]$ at "
+        "$n_{\\mathrm{test}}=151$ lightpaths).}\n"
+        "\\label{tab:crc}\n"
+        "\\begin{tabular}{lccccccc}\n\\toprule\n"
+        "gate & $\\hat\\lambda$ & certificate & realized FMR (test) & miss & "
+        "$n_{\\mathrm{caught}}$ & $\\overline{\\mathrm{lead}}$ (s) & "
+        "frac $>6.7$\\,s \\\\\n\\midrule\n"
+        + "\n".join(rows) +
+        "\n\\bottomrule\n\\end{tabular}\n\\end{table*}\n")
+    write("tab_crc.tex", "results/e1.14/result.json", body)
+
+
+# ---- Table: seen-plant vs unseen-plant bridge (E1.1 both splits) --------------
+def tab_bridge():
+    old = load("e1.1_oldsplit")
+    new = load("e1.1")
+    body = (
+        "\\begin{table}[!t]\n\\centering\n"
+        "\\caption{The seen-plant bias, quantified: the identical predictor "
+        "under the recurrent trajectory-level split of prior work versus the "
+        "lightpath-grouped split (10 seeds, mean [95\\% CI]).}\n"
+        "\\label{tab:bridge}\n"
+        "\\setlength{\\tabcolsep}{3.5pt}\n"
+        "\\begin{tabular}{lccc}\n\\toprule\n"
+        "split & MAE (s) & $R^2$ & censored frac. \\\\\n\\midrule\n"
+        f"recurrent (prior protocol) & {old['mae_mean']:.2f} "
+        f"[{old['mae_ci'][0]:.2f}, {old['mae_ci'][1]:.2f}] & "
+        f"{old['last_seed_full']['r2']:.3f} & "
+        f"{old['censored_frac_test']:.3f} \\\\\n"
+        f"lightpath-grouped (this work) & {new['mae_mean']:.2f} "
+        f"[{new['mae_ci'][0]:.2f}, {new['mae_ci'][1]:.2f}] & "
+        f"{new['last_seed_full']['r2']:.3f} & "
+        f"{new['censored_frac_test']:.3f} \\\\"
+        "\n\\bottomrule\n\\end{tabular}\n\\end{table}\n")
+    write("tab_bridge.tex", "results/e1.1_oldsplit, e1.1", body)
+
+
 if __name__ == "__main__":
     tab_frontier()
     tab_guaranteed_lead()
@@ -225,4 +302,6 @@ if __name__ == "__main__":
     tab_mondrian()
     tab_censoring()
     tab_rawq()
+    tab_crc()
+    tab_bridge()
     print("[tables] done")
