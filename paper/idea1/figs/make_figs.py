@@ -48,7 +48,7 @@ def f1():
     for name, cov, c, m in pts:
         ax.scatter(0.90, cov, s=45, color=c, marker=m, zorder=3, label=f"{name}: {cov:.4f}")
     ax.axvline(0.90, color="k", lw=0.5, alpha=0.3)
-    ax.annotate("under-coverage\n(exchangeability violation)",
+    ax.annotate("under-coverage\n(no guarantee under dependence)",
                 xy=(0.902, pts[0][1]), xytext=(0.935, 0.873),
                 arrowprops=dict(arrowstyle="->", lw=0.7), fontsize=7.5)
     ax.set_xlabel("nominal coverage 1−α")

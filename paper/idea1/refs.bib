@@ -1,74 +1,92 @@
 % refs.bib — keys are the SEMANTIC keys used by the paper body (v1 merge,
-% 2026-07-12). Every entry verified online on the date in its note field.
+% 2026-07-12). Every entry verified online on the date in its audit comment.
 % RELATED_WORK_NOTES.md still does not exist in this repo — this file was
 % seeded from plan §3.6 + FROZEN_NUMBERS provenance + paper_body_v1.tex.
+%
+% CONVENTION (v3 cleanup, 2026-07-12): printed entries are clean standard
+% IEEE; all verification notes, TODOs, and provenance forensics live in the
+% comment block ABOVE each entry. Keep the comments — they are the audit
+% trail. BibTeX ignores text outside entries; do not move comments inside
+% the braces.
 
+% --- predecessor -------------------------------------------------------------
+% Audit trail: title+venue verified via nature.com, 2026-07-12; full text
+% paywalled. The repo's paper/paper_iac.pdf is the ANONYMIZED submission
+% copy — checked 2026-07-12, no author block or metadata, so authors were
+% unverifiable from the repo. Author list below supplied by the family;
+% ordering to be confirmed by O.M.A.R. against acceptance records before
+% submission (he is an author and will verify).
+% TODO (submission week, checklist item a): fill volume and article number
+% from the acceptance email (article s41598-026-52186-3).
 @article{predecessor,
-  author  = {Radwan, A. M. A. and Radwan, Omar M. A. and others},
+  author  = {Ali, O. M. and Radwan, A. M. A. and Radwan, O. M. A. and
+             Elsherbini, M. M.},
   title   = {Proactive soft-failure prediction in optical transport networks
              via physics-inspired features and {Infrastructure-as-Code}
              orchestration},
   journal = {Scientific Reports},
   year    = {2026},
-  note    = {Article s41598-026-52186-3. TODO: verify full author list,
-             volume, and article number against the published version
-             (title+venue verified via nature.com, 2026-07-12; full text
-             paywalled; the repo's paper/paper\_iac.pdf is the ANONYMIZED
-             submission copy --- checked 2026-07-12, no author block or
-             metadata, so authors remain unverifiable from the repo).},
   doi     = {10.1038/s41598-026-52186-3}
 }
 
+% --- ghosh2025dataset --------------------------------------------------------
+% Audit trail: verified 2026-07-12 — DOI resolves; 756 lightpaths x 4
+% classes; five per-record features. IEEEtran.bst ignores publisher/doi in
+% a misc entry, so "Mendeley Data, V1" is carried in howpublished; the DOI
+% is also printed in the Data and Code Availability section of main.tex.
 @misc{ghosh2025dataset,
-  author    = {Ghosh, Subhendu and Adhya, Aneek},
-  title     = {Optical network soft failure dataset},
-  year      = {2025},
-  publisher = {Mendeley Data},
-  version   = {1},
-  doi       = {10.17632/y3pspy7j83.1},
-  note      = {Verified 2026-07-12: DOI resolves; 756 lightpaths $\times$ 4
-               classes; five per-record features.}
+  author       = {Ghosh, Subhendu and Adhya, Aneek},
+  title        = {Optical network soft failure dataset},
+  howpublished = {Mendeley Data, V1},
+  year         = {2025},
+  doi          = {10.17632/y3pspy7j83.1}
 }
 
+% --- panayiotou2022evolution ---------------------------------------------------
+% Audit trail: arXiv:2208.14535. Verified 2026-07-12 (title/authors/venue
+% via arXiv abs page).
 @inproceedings{panayiotou2022evolution,
   author    = {Behera, Sadananda and Panayiotou, Tania and Ellinas, Georgios},
   title     = {Modeling Soft-Failure Evolution for Triggering Timely Repair
                with Low {QoT} Margins},
   booktitle = {Proc.\ IEEE Global Communications Conference (GLOBECOM)},
-  year      = {2022},
-  note      = {arXiv:2208.14535. Verified 2026-07-12 (title/authors/venue via
-               arXiv abs page).}
+  year      = {2022}
 }
 
+% --- panayiotou2023anomaly -----------------------------------------------------
+% Audit trail: arXiv:2306.10741. Verified 2026-07-12 (title/authors/venue
+% via arXiv abs page).
 @inproceedings{panayiotou2023anomaly,
   author    = {Behera, Sadananda and Panayiotou, Tania and Ellinas, Georgios},
   title     = {Machine Learning for Real-Time Anomaly Detection in Optical
                Networks},
   booktitle = {Proc.\ International Conference on Transparent Optical
                Networks (ICTON)},
-  year      = {2023},
-  note      = {arXiv:2306.10741. Verified 2026-07-12 (title/authors/venue via
-               arXiv abs page).}
+  year      = {2023}
 }
 
+% --- vovk2005book --------------------------------------------------------------
+% Audit trail: first edition cited deliberately as the foundational text
+% (2nd ed. 2022 exists); resolved 2026-07-12.
 @book{vovk2005book,
   author    = {Vovk, Vladimir and Gammerman, Alexander and Shafer, Glenn},
   title     = {Algorithmic Learning in a Random World},
   publisher = {Springer},
-  year      = {2005},
-  note      = {First edition cited deliberately as the foundational text
-               (2nd ed.\ 2022 exists); resolved 2026-07-12.}
+  year      = {2005}
 }
 
+% --- romano2019cqr -------------------------------------------------------------
+% Audit trail: arXiv:1905.03222, verified 2026-07-12. NeurIPS proceedings
+% are conventionally cited without page numbers; resolved.
 @inproceedings{romano2019cqr,
   author    = {Romano, Yaniv and Patterson, Evan and Cand{\`e}s, Emmanuel J.},
   title     = {Conformalized Quantile Regression},
   booktitle = {Advances in Neural Information Processing Systems 32},
-  year      = {2019},
-  note      = {arXiv:1905.03222, verified 2026-07-12. NeurIPS proceedings
-               are conventionally cited without page numbers; resolved.}
+  year      = {2019}
 }
 
+% --- angelopoulos2023gentle ----------------------------------------------------
+% Audit trail: verified 2026-07-12 (journal version of arXiv:2107.07511).
 @article{angelopoulos2023gentle,
   author  = {Angelopoulos, Anastasios N. and Bates, Stephen},
   title   = {Conformal Prediction: A Gentle Introduction},
@@ -77,31 +95,34 @@
   number  = {4},
   pages   = {494--591},
   year    = {2023},
-  doi     = {10.1561/2200000101},
-  note    = {Verified 2026-07-12 (journal version of arXiv:2107.07511).}
+  doi     = {10.1561/2200000101}
 }
 
+% --- angelopoulos2021ltt -------------------------------------------------------
+% Audit trail: verified 2026-07-12.
 @article{angelopoulos2021ltt,
   author  = {Angelopoulos, Anastasios N. and Bates, Stephen and
              Cand{\`e}s, Emmanuel J. and Jordan, Michael I. and Lei, Lihua},
   title   = {Learn then Test: Calibrating Predictive Algorithms to Achieve
              Risk Control},
   journal = {arXiv preprint arXiv:2110.01052},
-  year    = {2021},
-  note    = {Verified 2026-07-12.}
+  year    = {2021}
 }
 
+% --- angelopoulos2022crc -------------------------------------------------------
+% Audit trail: published version verified 2026-07-12 via proceedings.iclr.cc
+% (also arXiv:2208.02814).
 @inproceedings{angelopoulos2022crc,
   author    = {Angelopoulos, Anastasios N. and Bates, Stephen and Fisch, Adam
                and Lei, Lihua and Schuster, Tal},
   title     = {Conformal Risk Control},
   booktitle = {Proc.\ International Conference on Learning Representations
                (ICLR)},
-  year      = {2024},
-  note      = {Published version verified 2026-07-12 via proceedings.iclr.cc
-               (also arXiv:2208.02814).}
+  year      = {2024}
 }
 
+% --- candes2023survival --------------------------------------------------------
+% Audit trail: verified 2026-07-12 (journal version of arXiv:2103.09763).
 @article{candes2023survival,
   author  = {Cand{\`e}s, Emmanuel J. and Lei, Lihua and Ren, Zhimei},
   title   = {Conformalized Survival Analysis},
@@ -110,10 +131,12 @@
   volume  = {85},
   number  = {1},
   pages   = {24--45},
-  year    = {2023},
-  note    = {Verified 2026-07-12 (journal version of arXiv:2103.09763).}
+  year    = {2023}
 }
 
+% --- musumeci2025tutorial ------------------------------------------------------
+% Audit trail: verified 2026-07-12 via opg.optica.org (jocn-17-8-C144).
+% TODO (submission week): confirm end page.
 @article{musumeci2025tutorial,
   author  = {Musumeci, Francesco and Tornatore, Massimo},
   title   = {Failure management in optical networks with {ML}: a tutorial on
@@ -122,11 +145,13 @@
   volume  = {17},
   number  = {8},
   pages   = {C144},
-  year    = {2025},
-  note    = {Verified 2026-07-12 via opg.optica.org (jocn-17-8-C144). TODO:
-             confirm end page.}
+  year    = {2025}
 }
 
+% --- cohen2022wireless ---------------------------------------------------------
+% Audit trail: arXiv:2212.07775. Verified 2026-07-12; vol. 1, starting
+% p. 296 confirmed. TODO (submission week): confirm end page, then add the
+% pages field to the printed entry.
 @article{cohen2022wireless,
   author  = {Cohen, Kfir M. and Park, Sangwoo and Simeone, Osvaldo and
              Shamai (Shitz), Shlomo},
@@ -135,11 +160,11 @@
   journal = {IEEE Transactions on Machine Learning in Communications and
              Networking},
   volume  = {1},
-  year    = {2023},
-  note    = {arXiv:2212.07775. Verified 2026-07-12; vol.~1, starting p.~296
-             confirmed. TODO: confirm end page at submission.}
+  year    = {2023}
 }
 
+% --- urllc2023conformal --------------------------------------------------------
+% Audit trail: arXiv:2302.07675. Verified 2026-07-12.
 @article{urllc2023conformal,
   author  = {Cohen, Kfir M. and Park, Sangwoo and Simeone, Osvaldo and
              Popovski, Petar and Shamai (Shitz), Shlomo},
@@ -148,15 +173,15 @@
   journal = {IEEE Signal Processing Letters},
   volume  = {30},
   pages   = {473--477},
-  year    = {2023},
-  note    = {arXiv:2302.07675. Verified 2026-07-12.}
+  year    = {2023}
 }
 
+% --- wireless2025calibration ---------------------------------------------------
+% Audit trail: verified 2026-07-12.
 @article{wireless2025calibration,
   author  = {Simeone, Osvaldo and Park, Sangwoo and Zecchin, Matteo},
   title   = {Conformal Calibration: Ensuring the Reliability of Black-Box
              {AI} in Wireless Systems},
   journal = {arXiv preprint arXiv:2504.09310},
-  year    = {2025},
-  note    = {Verified 2026-07-12.}
+  year    = {2025}
 }

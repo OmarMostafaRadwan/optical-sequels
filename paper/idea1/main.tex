@@ -47,8 +47,8 @@ management, providing distribution-free, finite-sample guarantees at every
 stage of a closed prediction--remediation loop. On a public benchmark of 756
 simulated lightpaths with realistic telemetry (2.7\,M records, four failure
 classes), sample-level conformal
-calibration violates its nominal guarantee under trajectory dependence (0.893
-empirical coverage at 0.90 nominal); trajectory-level, censoring-aware
+calibration forfeits its validity guarantee under trajectory dependence and
+empirically under-covers (0.893 at 0.90 nominal); trajectory-level, censoring-aware
 conformalized quantile regression restores validity (0.984) under 66\% target
 censoring, with Mondrian per-class guarantees. We then replace the fixed alarm
 threshold of an Infrastructure-as-Code restoration pipeline with a
@@ -146,8 +146,8 @@ Our contributions are:
 quantification framework for optical failure management.} We construct
 conformalized quantile regression intervals for censored time-to-failure
 targets on a public telemetry benchmark, and show that naive sample-level
-calibration is invalid under trajectory dependence (empirical coverage 0.893
-at 0.90 nominal), while trajectory-level calibration restores
+calibration carries no validity guarantee under trajectory dependence and
+empirically under-covers (0.893 at 0.90 nominal), while trajectory-level calibration restores
 distribution-free validity (CQR: 0.984).
 \item \textbf{Censoring-aware conformal constructions with per-class
 guarantees.} A three-route cap-aware treatment and an interval-censored
@@ -243,7 +243,7 @@ networks~\cite{wireless2025calibration}. To our knowledge, no prior work
 applies conformal methods to optical failure management. Beyond the domain
 shift, our setting differs on three technical axes: the prediction target is
 censored time-to-failure rather than channel state; telemetry trajectories
-induce within-sequence dependence that invalidates sample-level calibration
+induce within-sequence dependence that voids the guarantee of sample-level calibration
 (Sec.~\ref{sec:exchange}); and the certified object is not a scheduling
 decision but the actuation of physical infrastructure remediation---including
 a guarantee evaluated at data-dependent alarm moments
@@ -347,9 +347,10 @@ sharper aggregations as a natural refinement.
 \centering
 \includegraphics[width=\columnwidth]{F1_calibration_diagonal}
 \caption{Coverage calibration at the nominal $1-\alpha=0.90$ level.
-Sample-level split conformal breaches its guarantee under trajectory
-dependence (0.8927 empirical coverage), while trajectory-level calibration
-(0.9979) and CQR (0.9837) remain valid.}
+Sample-level split conformal under-covers at the point estimate (0.8927; the
+dependence-aware CI overlaps nominal, see Sec.~\ref{sec:exchange}) and
+carries no validity guarantee under trajectory dependence, while
+trajectory-level calibration (0.9979) and CQR (0.9837) remain valid.}
 \label{fig:calibration}
 \end{figure}
 
@@ -691,8 +692,11 @@ all figures and tables are available at
 \texttt{results-freeze-v1}. No number in any table is hand-typed: tables are
 generated directly from the frozen result files.
 
-\section*{Acknowledgments}
-\todo{Acknowledgments.}
+% Acknowledgments to be filled at submission week (SUBMISSION_CHECKLIST.md
+% item b); section commented out so the draft PDF carries no TODO marker
+% beyond the author-block placeholder.
+%\section*{Acknowledgments}
+%\todo{Acknowledgments.}
 
 \bibliographystyle{IEEEtran}
 \bibliography{refs}
