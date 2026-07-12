@@ -1,5 +1,27 @@
 # FROZEN_NUMBERS — Idea 1 (conformal TTF + risk-controlled orchestration)
 
+## v2 addendum (tag `results-freeze-v2`, 2026-07-12) — additive only
+
+Review-response experiments; every v1 number above/below is unchanged.
+
+| quantity | value | source |
+|---|---|---|
+| raw quantile-head coverage (10 seeds) | **0.9680** [0.9679, 0.9680] | results/e1.11/result.json |
+| raw quantile-head mean clipped width | 462.8 [462.7, 462.9] (CQR costs +29.6 s) | results/e1.11/result.json |
+| E1.2 coverage, clustered bootstrap CI | 0.8924 **[0.878, 0.906]** — overlaps 0.90 | results/e1.12/result.json |
+| E1.3 coverage, clustered bootstrap CI | 0.9979 [0.997, 0.999] | results/e1.12/result.json |
+| E1.4 coverage, clustered bootstrap CI | 0.9839 [0.977, 0.990] | results/e1.12/result.json |
+| E1.8b LB coverage (rec. cell), clustered bootstrap CI | 0.9610 [0.932, 0.985] | results/e1.12/result.json |
+| fixed-rule sweep at emp. FMR 0.0754 | miss 0.0874, lead 82.1–92.5 s (λ=95–105); certified q=0.50 cell ≡ swept λ=95 | results/e1.13/result.json |
+| Bonferroni (δ=0.05/9) bound, rec. cell | 0.0948 → **0.1113 (exceeds 0.10 budget)** | results/e1.10/bonferroni_addendum.json |
+
+Branch decisions taken in the paper text (review-outcome-determining):
+M2 → "nominally adequate, no assurance" branch (0.968 ≥ 0.90); M3 →
+"dependence-aware CI overlaps nominal, reported transparently" branch;
+M4 → certified cells lie ON the swept curve (not above); M6 → Bonferroni
+bound EXCEEDS the budget — "does not change any conclusion" NOT claimed;
+marginal-vs-simultaneous distinction stated instead.
+
 **Freeze tag:** `results-freeze-v1` (2026-07-12). Every number the paper cites,
 traceable to its `results/` JSON. Values shown rounded; the JSON holds full
 precision. Convention: coverage/fractions to 3–4 decimals, seconds to 1

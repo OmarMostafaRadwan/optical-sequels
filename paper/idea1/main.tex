@@ -45,7 +45,8 @@ predicted time-to-failure crossing a hand-tuned threshold. We present, to our
 knowledge, the first conformal prediction framework for optical soft-failure
 management, providing distribution-free, finite-sample guarantees at every
 stage of a closed prediction--remediation loop. On a public benchmark of 756
-real lightpaths (2.7\,M records, four failure classes), sample-level conformal
+simulated lightpaths with realistic telemetry (2.7\,M records, four failure
+classes), sample-level conformal
 calibration violates its nominal guarantee under trajectory dependence (0.893
 empirical coverage at 0.90 nominal); trajectory-level, censoring-aware
 conformalized quantile regression restores validity (0.984) under 66\% target
@@ -54,7 +55,9 @@ threshold of an Infrastructure-as-Code restoration pipeline with a
 Learn-then-Test-calibrated gate carrying a certified false-migration bound. On
 the resulting risk--performance frontier, certified operating points reduce
 miss rate (8.7\% vs.\ 10.7\%) and increase mean lead time (87\,s vs.\ 54\,s)
-relative to the industry-standard fixed rule, at an empirical false-migration
+relative to the fixed threshold-persistence rule of the predecessor
+pipeline (representative of threshold-based industry practice), at an
+empirical false-migration
 rate of 7.5\% versus the fixed rule's 5.5\% --- the difference being that ours
 carries a distribution-free certificate (bound $\le 9.9\%$) while the fixed
 rule offers no guarantee at all. A one-sided conformal bound calibrated at
@@ -86,7 +89,7 @@ automated remediation. Our previous work~\cite{predecessor} demonstrated a
 complete loop of this kind: a tree-ensemble regressor predicts time-to-failure
 (TTF) from physics-inspired telemetry features, and an Infrastructure-as-Code
 (IaC) orchestration layer executes make-before-break migration within a
-measured 6.7\,s end-to-end budget, on a public benchmark of 756 real
+measured 6.7\,s end-to-end budget, on a public benchmark of 756
 lightpaths.
 
 Yet this progress exposes a trust gap at the heart of proactive operations.
@@ -129,8 +132,11 @@ This paper closes the gap between proactive prediction and certified action.
 Working on the same public benchmark and orchestration pipeline
 as~\cite{predecessor} --- so that every guarantee is anchored to a reproduced,
 published baseline --- we construct valid prediction intervals for censored
-TTF under trajectory dependence, replace the pipeline's fixed alarm threshold
-with a gate carrying a certified false-migration bound, and certify the
+TTF under trajectory dependence, replace the fixed alarm threshold governing
+the previously measured orchestration pipeline with a gate carrying a
+certified false-migration bound---certifying the decision layer of that
+loop, whose latency we take as measured in~\cite{predecessor} rather than
+re-measuring---and certify the
 minimum lead time available to the orchestrator at the moment each alarm
 fires.
 
@@ -139,7 +145,7 @@ Our contributions are:
 \item \textbf{To our knowledge, the first conformal uncertainty
 quantification framework for optical failure management.} We construct
 conformalized quantile regression intervals for censored time-to-failure
-targets on a public real-telemetry benchmark, and show that naive sample-level
+targets on a public telemetry benchmark, and show that naive sample-level
 calibration is invalid under trajectory dependence (empirical coverage 0.893
 at 0.90 nominal), while trajectory-level calibration restores
 distribution-free validity (CQR: 0.984).
@@ -154,7 +160,8 @@ composition.
 the migration gate of a GitOps/Terraform restoration pipeline via
 Learn-then-Test, yielding a distribution-free certified bound on the
 false-migration rate. On the resulting frontier, certified operating points
-improve on the industry-standard fixed-threshold rule in both miss rate
+improve on the predecessor pipeline's fixed threshold-persistence rule
+(representative of threshold-based industry practice) in both miss rate
 (8.7\% vs.\ 10.7\%) and mean lead time (87\,s vs.\ 54\,s), at a higher
 empirical false-migration rate (7.5\% vs.\ 5.5\%) that --- unlike the fixed
 rule's --- is covered by a certificate (bound $\le 9.9\%$). We derive the
@@ -265,7 +272,13 @@ trajectory spans two partitions. In the test partition, 65.9\% of targets are
 censored. The scope inherited from~\cite{predecessor} applies throughout:
 OSNR-based prediction addresses OSNR-visible failure modes (EDFA, NLI); ECL
 failures are gain-compensated and OSNR-invariant, and their trajectories are
-almost surely censored under~\eqref{eq:target}.
+almost surely censored under~\eqref{eq:target}. The benchmark, while public
+and independently produced, derives from a network simulator rather than
+field telemetry~\cite{predecessor}; we therefore describe it as a public
+benchmark throughout, and note that the guarantees studied here are
+properties of the calibration methodology, which transfers to field data
+exactly to the extent that calibration data from the deployment domain are
+available (Sec.~\ref{sec:robustness}).
 
 \subsection{Baseline Reproduction}
 To anchor every subsequent guarantee to a validated pipeline, we
@@ -274,7 +287,8 @@ specification alone (Random Forest, 150 trees, depth 12, minimum leaf 4) and
 required, before any conformal work, that it reproduce the published accuracy
 on our independently drawn split of the same protocol. It does: 78.04\,s MAE
 (95\% CI $[77.99, 78.10]$, 10 seeds) against the published
-$73.23 \pm 0.03$\,s---within the pre-registered $\pm 10\%$ tolerance that
+$73.23 \pm 0.03$\,s---within the $\pm 10\%$ tolerance specified in advance
+in the study's analysis protocol (archived in the repository), which
 accounts for split-draw variance---with matching sample counts
 (537{,}560 test samples vs.\ the published ``538\,k'') and censored fraction
 (0.659 vs.\ $\approx$0.64). We report this as a reproducibility result in its
@@ -303,14 +317,31 @@ Naive split conformal treats every timestep as an exchangeable unit. Telemetry
 violates this: samples within a trajectory are strongly dependent, and the
 effective sample size is closer to the number of trajectories than the number
 of records. Empirically the violation is not hypothetical: sample-level
-calibration achieves 0.8927 coverage (95\% CI $[0.8919, 0.8936]$) at the 0.90
-nominal level---a small but statistically unambiguous breach of the guarantee
-(Fig.~\ref{fig:calibration}). Calibrating at the \emph{trajectory} level
+calibration achieves 0.8927 coverage at the 0.90 nominal level (95\%
+trajectory-clustered bootstrap CI $[0.878, 0.906]$, which accounts for
+within-trajectory dependence; the seed-level CI $[0.8919, 0.8936]$ quantifies
+only training variability)---a breach at the point estimate whose
+dependence-aware interval overlaps the nominal level, which we report
+transparently; the trajectory-level repair below is warranted on theoretical
+grounds regardless (Fig.~\ref{fig:calibration}). Calibrating at the
+\emph{trajectory} level
 restores exchangeability across the i.i.d.\ unit that the benchmark actually
 provides: taking one score per calibration trajectory (its maximum residual, a
-conservative choice) yields 0.9979 coverage. The repair is valid but blunt;
+conservative choice) yields 0.9979 coverage (clustered bootstrap CI
+$[0.997, 0.999]$). The repair is valid but blunt;
 the remainder of this section recovers efficiency without surrendering
 validity.
+
+The max-score choice deserves comment: it is the crudest valid
+aggregation, guaranteeing coverage at \emph{every} timestep of a covered
+trajectory, and is the source of the over-coverage visible throughout
+(0.984--0.998 at 0.90 nominal). Milder within-trajectory aggregations (e.g.,
+per-trajectory score quantiles) would tighten intervals at the cost of
+weakening the within-trajectory guarantee to a per-timestep-fraction
+statement; we adopt the conservative end of this spectrum deliberately,
+since the actuation layer of Sec.~\ref{sec:actuation} --- not interval
+tightness --- is where operational sharpness is recovered, and we flag the
+sharper aggregations as a natural refinement.
 
 \begin{figure}[!t]
 \centering
@@ -324,11 +355,21 @@ dependence (0.8927 empirical coverage), while trajectory-level calibration
 
 \subsection{Conformalized Quantile Regression}
 Trajectory-calibrated CQR attains 0.9837 coverage (10 seeds, CI $[0.9835,
-0.9840]$) with mean clipped width 492.5\,s (CI $[491.7, 493.2]$)---one-third
+0.9840]$; clustered bootstrap CI $[0.977, 0.990]$) with mean clipped width
+492.5\,s (CI $[491.7, 493.2]$)---one-third
 the width of the symmetric trajectory-level construction---and adapts width to
 the data: stable classes receive $\approx$350--361\,s intervals while EDFA and
 NLI receive 565 and 690\,s respectively. Quantile crossing never occurs across
 all seeds.
+
+A natural objection is that the quantile heads alone might suffice. They do
+not carry a guarantee, and empirically their coverage is 0.968 (10-seed
+mean), nominally adequate on this benchmark but carrying no finite-sample
+assurance that this persists on the next dataset --- the conformal layer
+converts this empirical accident into a distribution-free guarantee, at a
+width cost of 29.6\,s. Table~\ref{tab:rawq} reports the comparison.
+
+\input{tables/tab_rawq}
 
 \subsection{Censoring-Aware Constructions}
 Under~\eqref{eq:target}, 66\% of targets equal the cap, and a conformal method
@@ -424,6 +465,8 @@ provides $n = 302$---clearing the stricter bar by four trajectories, a
 coincidence that illustrates how certification requirements translate directly
 into telemetry-collection requirements.
 
+\input{tables/tab_frontier}
+
 \subsection{The Certified Frontier}\label{sec:frontier}
 Sweeping the gate quantile $q \in \{0.25, 0.50, 0.75\}$ and
 $\alpha_{\mathrm{risk}} \in \{0.01, 0.05, 0.10\}$ produces the operating
@@ -433,27 +476,47 @@ cell improves on the fixed 60-s rule on \emph{both} axes---miss rate 8.7\%
 vs.\ 10.7\% and mean lead 82--87\,s vs.\ 54.4\,s---at an empirical FMR of
 7.5\% against the fixed rule's 5.5\%; the difference is that the certified
 cells carry distribution-free bounds of 9.1--9.9\% while the fixed rule
-promises nothing. Second, no certified cell dominates on all three axes
-simultaneously: the fixed rule sits at an \emph{uncertified interior point} of
-the frontier, and the value of the framework is precisely that the trade-off
+promises nothing. Second, sweeping the fixed rule's own threshold traces its uncertified
+operating curve (Fig.~\ref{fig:frontier}); the certified
+$\alpha_{\mathrm{risk}}{=}0.10$ cells lie on this curve at comparable
+empirical FMR --- the $q{=}0.50$ cell reproduces the swept point at
+$\lambda{=}95$ exactly --- so the certificate is obtained without sacrificing
+attainable operating points. No certified cell dominates on all three axes
+simultaneously, and the value of the framework is precisely that the trade-off
 becomes an explicit, provable dial rather than an accident of threshold
 tuning. Third, $\alpha_{\mathrm{risk}}=0.01$ is certifiable only where
 validation FMR is exactly zero ($q=0.75$), and the resulting gate is
 operationally useless (71.8\% miss)---certification can be feasible and
 worthless at once, which is itself deployment guidance.
 
-\input{tables/tab_frontier}
+Each cell's certificate is a marginal 95\% Clopper--Pearson statement;
+selecting the recommended cell after inspecting the table leaves that cell's
+own certificate intact (selection uses only validation quantities the
+certificate already conditions on), but simultaneous validity across all
+nine cells would require a multiplicity correction. Under a Bonferroni
+adjustment ($\delta = 0.05/9$) the recommended cell's bound moves from 0.095
+to 0.111, exceeding the 0.10 budget: a certificate required to hold
+simultaneously across the whole table would therefore select a smaller
+$\hat\lambda$ at this cell. The marginal certificate of the single deployed
+cell --- the operationally relevant statement, since exactly one operating
+point is deployed --- is unaffected.
 
 \begin{figure}[!t]
 \centering
 \includegraphics[width=\columnwidth]{F5_frontier}
 \caption{The certified operating frontier on the test set: miss rate versus
 mean lead time by gate quantile $q$ and risk budget
-$\alpha_{\mathrm{risk}}$, where every plotted point carries a certified
-false-migration bound. The $\alpha_{\mathrm{risk}}=0.10$ cells improve on
-the uncertified fixed 60-s rule on both axes.}
+$\alpha_{\mathrm{risk}}$, where every certified point (blue) carries a
+certified false-migration bound. The thin curve traces the fixed rule's own
+threshold sweep --- its uncertified attainable set; certified cells lie on
+it at comparable empirical FMR. The $\alpha_{\mathrm{risk}}=0.10$ cells
+improve on the deployed fixed 60-s point on both axes. The broken axis
+isolates the operationally useless $q{=}0.75$,
+$\alpha_{\mathrm{risk}}{=}0.01$ cell (71.8\% miss).}
 \label{fig:frontier}
 \end{figure}
+
+\input{tables/tab_guaranteed_lead}
 
 \subsection{Guaranteed Lead Time at Alarm Moments}\label{sec:leadtime}
 The operator's final question is not interval coverage but: \emph{when the
@@ -479,19 +542,22 @@ guarantee's conditioning is exactly this and we claim nothing broader.)
 The result restores the headline (Table~\ref{tab:lead},
 Figs.~\ref{fig:fan} and~\ref{fig:lead}): at the recommended operating point
 ($q=0.25$, $\alpha_{\mathrm{risk}}=0.10$), alarm-moment coverage is 0.961
-against the 0.90 target, the median guaranteed remaining time is 19.3\,s, and
+against the 0.90 target (clustered bootstrap CI $[0.932, 0.985]$), the median
+guaranteed remaining time is 19.3\,s, and
 the guarantee exceeded the pipeline's measured 6.7\,s orchestration budget in
 \textbf{90.8\%} of caught failures---versus 0\% for the naive bound. Notably,
 $\hat q_{\mathrm{side}} = 0$ in every cell: the raw lower-quantile head was
 already conservative at $\ge 90\%$ of alarm moments, so calibration certified
-existing behavior rather than correcting it.
-
-\input{tables/tab_guaranteed_lead}
+existing behavior rather than correcting it. The bound is calibrated on 78
+alarm-moment scores per cell; at this size the realized coverage of a
+nominal-0.90 conformal bound concentrates within roughly $\pm 0.05$ of
+nominal (Beta-distributed under exchangeability), consistent with the
+0.961--0.976 observed.
 
 \begin{figure}[!t]
 \centering
 \includegraphics[width=\columnwidth]{F2_fan_edfa_trajectory}
-\caption{A real EDFA test trajectory: OSNR declines toward the 15\,dB hard
+\caption{An EDFA test trajectory: OSNR declines toward the 15\,dB hard
 threshold (top), and the certified gate alarms inside the one-sided
 guaranteed region $[\mathrm{LB},\tau)$ (bottom). At the alarm moment the
 certified minimum remaining time is 31.4\,s---above the 6.7\,s orchestration
@@ -535,13 +601,13 @@ protocol consistently, as we do throughout.
 \subsection{Guarantees Under Distribution Shift}
 Conformal validity is a within-distribution promise, and we quantify its
 failure across domains deliberately (Fig.~\ref{fig:shift},
-Table~\ref{tab:shift}). Transferring a real-data-calibrated CQR to the
+Table~\ref{tab:shift}). Transferring a benchmark-calibrated CQR to the
 synthetic multi-physics domain of~\cite{predecessor} (and the reverse)
 collapses raw coverage to 0.25--0.27. Layered analysis attributes the
 collapse: the dominant term is the censoring-cap mismatch between domains
 ($\tau$ of 900 vs.\ 300\,s---a model trained under one cap cannot emit the
 other's censored targets), and clipping to the evaluation domain's cap
-recovers real$\to$synthetic coverage to 0.77; the residual gap, isolated on
+recovers benchmark$\to$synthetic coverage to 0.77; the residual gap, isolated on
 approaching-only samples (0.953$\to$0.496 and 0.990$\to$0.805), is genuine
 exchangeability violation. The practical reading is sharp: certified
 deployment requires calibration data from the target domain---guarantees do
@@ -566,8 +632,8 @@ exchangeability violation from the censoring-cap artifact.}
 Three boundaries deserve statement. The guarantees are \emph{marginal} (or
 class-conditional under Mondrian), not per-trajectory conditional; conformal
 methods cannot promise the latter without further assumptions, and we claim
-nothing beyond what the theory provides. The benchmark, while real and
-public, is a single 900-s-windowed dataset; operational timescales of days to
+nothing beyond what the theory provides. The benchmark, while public, is a
+single simulator-derived, 900-s-windowed dataset; operational timescales of days to
 weeks require recalibration, which the shift results above make a requirement
 rather than a suggestion. And the OSNR-visibility scope of the underlying
 predictor is inherited: ECL-class failures remain invisible to any OSNR-based
@@ -598,11 +664,12 @@ quantifiable rather than silent.
 \section{Conclusion}\label{sec:conclusion}
 We presented, to our knowledge, the first conformal prediction framework for
 optical soft-failure management, certifying every stage of a closed
-prediction--remediation loop on a public real-telemetry benchmark:
+prediction--remediation loop on a public telemetry benchmark:
 trajectory-level, censoring-aware prediction intervals (0.984 coverage under
 66\% censoring, with per-class Mondrian guarantees); a Learn-then-Test
-migration gate whose certified operating points improve on the
-industry-standard fixed rule in both miss rate and lead time while carrying a
+migration gate whose certified operating points improve on the predecessor
+pipeline's fixed threshold-persistence rule in both miss rate and lead time
+while carrying a
 distribution-free false-migration bound the fixed rule lacks; and a one-sided
 alarm-moment bound certifying that, at the recommended operating point, the
 guaranteed time remaining exceeded the pipeline's 6.7\,s orchestration budget

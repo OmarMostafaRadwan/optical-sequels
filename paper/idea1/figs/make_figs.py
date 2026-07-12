@@ -110,35 +110,58 @@ def f4():
     plt.close(fig)
 
 
-# ---- F5: the conservatism frontier -------------------------------------------
+# ---- F5: the conservatism frontier (broken x-axis + swept fixed-rule curve) --
 def f5():
-    e10 = load("e1.10")
-    fig, ax = plt.subplots(figsize=(4.6, 3.4))
+    e10, e13 = load("e1.10"), load("e1.13")
+    fig, (axL, axR) = plt.subplots(
+        1, 2, figsize=(4.9, 3.4), sharey=True,
+        gridspec_kw={"width_ratios": [4, 1], "wspace": 0.06})
+    curve = [c for c in e13["curve"] if c["n_caught"] > 0]
+    cm = [c["miss"] for c in curve]; cl = [c["lead_mean"] for c in curve]
+    for ax in (axL, axR):
+        ax.plot(cm, cl, color=ACCENT, lw=0.9, alpha=0.75, zorder=1,
+                marker=".", ms=2.5,
+                label="fixed rule, swept threshold (uncertified)")
     seen_alpha = {0.01: "s", 0.05: "o", 0.10: "D"}
+    offsets = {(0.25, 0.10): (-8, 8, "right"), (0.50, 0.10): (6, -13, "left"),
+               (0.75, 0.10): (7, 1, "left"), (0.25, 0.05): (5, 5, "left"),
+               (0.50, 0.05): (4, -13, "left"), (0.75, 0.05): (-4, 9, "right"),
+               (0.75, 0.01): (-2, 10, "right")}
     for r in e10["rows"]:
         if not r.get("certifiable"):
             continue
-        m = seen_alpha[r["alpha_risk"]]
+        outlier = r["miss_rate"] > 0.3
+        ax = axR if outlier else axL
         ax.scatter(r["miss_rate"], r["lead_mean"], s=52, zorder=3,
-                   marker=m, color=CLS["edfa"], edgecolor="white", lw=0.5)
-        dy = {0.25: 6, 0.50: -11, 0.75: 6}[r["gate_q"]]
-        dx, ha = 5, "left"
-        if r["gate_q"] == 0.75 and r["alpha_risk"] == 0.01:
-            dx, dy, ha = -8, 10, "right"     # avoid the footnote at bottom right
+                   marker=seen_alpha[r["alpha_risk"]], color=CLS["edfa"],
+                   edgecolor="white", lw=0.5)
+        dx, dy, ha = offsets[(r["gate_q"], r["alpha_risk"])]
         ax.annotate(f"q={r['gate_q']:.2f}, α={r['alpha_risk']:.2f}",
                     (r["miss_rate"], r["lead_mean"]),
-                    textcoords="offset points", xytext=(dx, dy), fontsize=7, ha=ha)
+                    textcoords="offset points", xytext=(dx, dy), fontsize=6.6, ha=ha)
     fr = e10["fixed_rule_reference"]
-    ax.scatter(fr["miss_rate"], fr["lead_mean"], s=80, marker="X",
-               color=ACCENT, zorder=4)
-    ax.annotate("fixed 60-s rule\n(uncertified)", (fr["miss_rate"], fr["lead_mean"]),
-                textcoords="offset points", xytext=(8, -2), fontsize=7.5, color=ACCENT)
-    ax.text(0.985, 0.02,
-            "all plotted points carry a certified FMR bound;\n"
-            "(q=0.25, α=0.01) and (q=0.50, α=0.01) not certifiable",
-            transform=ax.transAxes, ha="right", fontsize=6.8, style="italic")
-    ax.set_xlabel("miss rate (test)"); ax.set_ylabel("mean lead time (s, test)")
-    ax.grid(alpha=0.3, lw=0.5)
+    axL.scatter(fr["miss_rate"], fr["lead_mean"], s=80, marker="X",
+                color=ACCENT, zorder=4)
+    axL.annotate("fixed 60-s rule", (fr["miss_rate"], fr["lead_mean"]),
+                 textcoords="offset points", xytext=(9, 7), fontsize=7,
+                 color=ACCENT)
+    # broken-axis cosmetics; y capped to the operationally relevant region
+    # (the sweep continues to ~525 s lead at uncertified FMR >0.2, off-plot)
+    axL.set_ylim(0, 145)
+    axL.set_xlim(0.05, 0.24); axR.set_xlim(0.62, 0.78)
+    axL.spines.right.set_visible(False)
+    axR.spines.left.set_visible(False)
+    axR.tick_params(left=False)
+    d = 0.6
+    kw = dict(marker=[(-1, -d), (1, d)], markersize=9, linestyle="none",
+              color="k", mec="k", mew=1, clip_on=False)
+    axL.plot([1, 1], [0, 1], transform=axL.transAxes, **kw)
+    axR.plot([0, 0], [0, 1], transform=axR.transAxes, **kw)
+    axL.set_xlabel("miss rate (test)")
+    axL.xaxis.set_label_coords(0.62, -0.12)
+    axL.set_ylabel("mean lead time (s, test)")
+    axL.grid(alpha=0.3, lw=0.5); axR.grid(alpha=0.3, lw=0.5)
+    axL.legend(loc="upper right", fontsize=6.6, frameon=False)
     fig.savefig(FIGS / "F5_frontier.pdf")
     plt.close(fig)
 
@@ -176,8 +199,8 @@ def f6():
 # ---- F7: shift degradation bars ----------------------------------------------
 def f7():
     e9 = load("e1.9")
-    cells = [("real\nin-domain", "real_in_domain"), ("real → synth", "real_to_synth"),
-             ("synth\nin-domain", "synth_in_domain"), ("synth → real", "synth_to_real")]
+    cells = [("benchmark\nin-domain", "real_in_domain"), ("benchmark → synth", "real_to_synth"),
+             ("synth\nin-domain", "synth_in_domain"), ("synth → benchmark", "synth_to_real")]
     layers = [("raw", "raw", CLS["edfa"]),
               ("clipped to τ_eval", "clipped_to_tau_eval", NEUTRAL),
               ("approaching-only", "approaching_only_raw", "#E69F00")]

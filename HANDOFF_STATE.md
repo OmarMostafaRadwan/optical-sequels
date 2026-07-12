@@ -1,5 +1,25 @@
 # HANDOFF_STATE — session log (Fable 5, 2026-07-10)
 
+## ❄ UNFREEZE-ADDENDUM (2026-07-12, harsh-review revision round → tag `results-freeze-v2`)
+
+**Additive experiments e1.11–e1.13 + a Bonferroni recomputation for the
+review response; NO existing number changed.** Every frozen JSON from
+`results-freeze-v1` is byte-identical; the additions are new files only:
+- `results/e1.11/result.json` — raw (unconformalized) CQR quantile-head
+  coverage/width baseline, same 10-seed protocol as E1.4 (review item M2).
+- `results/e1.12/result.json` — trajectory-clustered bootstrap (B=2000,
+  seeded) CIs for E1.2/E1.3/E1.4 coverage and the E1.8b LB coverage at the
+  recommended cell (review item M3). Replicates the frozen E1.8b cell
+  exactly before bootstrapping (asserted in code).
+- `results/e1.13/result.json` — fixed-rule threshold sweep over the LTT grid
+  on the point predictor, persistence 3; the uncertified operating curve
+  (review item M4). Reproduces the frozen E1.7 fixed-rule numbers at λ=60
+  (asserted in code).
+- `results/e1.10/bonferroni_addendum.json` — Clopper–Pearson bound for the
+  recommended cell recomputed at δ=0.05/9 (review item M6); `result.json`
+  untouched.
+Tagged `results-freeze-v2` after the additions.
+
 ## ❄ RESULTS FREEZE (2026-07-12, tag `results-freeze-v1`)
 
 **`results/` is FROZEN as of 2026-07-12.** All experiments E1.1–E1.10, E1.8b,

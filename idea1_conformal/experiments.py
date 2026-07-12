@@ -709,12 +709,201 @@ def width_by_ttf(env, seeds, alpha):
     }, env["is_real"])
 
 
+def e1_11(env, seeds, alpha):
+    """Additive (review M2): coverage/width of the UNCONFORMALIZED CQR quantile
+    heads (q_{alpha/2}, q_{1-alpha/2}), clipped to [0, tau] — no calibration.
+    Same 10-seed protocol as E1.4. Shows what the conformal layer adds."""
+    Xtr, ytr = Xy(env["train"]); Xte, yte = Xy(env["test"])
+    tau = env["tau"]
+    covs, widths = [], []
+    for s in seeds:
+        cqr = CQR(alpha=alpha, seed=s, **CQR_KW).fit(Xtr, ytr)
+        lo = np.clip(cqr.lo_m.predict(Xte), 0, tau)
+        hi = np.clip(cqr.hi_m.predict(Xte), 0, tau)
+        cw = M.coverage_width(yte, lo, hi)
+        covs.append(cw["coverage"]); widths.append(cw["mean_width"])
+    save("e1.11", {"alpha": alpha,
+                   "protocol": "raw q0.05/q0.95 heads, clipped to [0,tau], "
+                               "no conformal calibration, 10 seeds",
+                   "coverage_mean_ci": M.ci95(covs),
+                   "width_mean_ci": M.ci95(widths)}, env["is_real"])
+
+
+def _v1v2_split(val):
+    """Replicates e1_8b's seeded, class-stratified V1/V2 split exactly."""
+    rng = np.random.default_rng(C.SPLIT_SEED)
+    v1 = []
+    meta = val[["trajectory_id", "class"]].drop_duplicates()
+    for _, g in meta.groupby("class"):
+        tids = g["trajectory_id"].to_numpy().copy()
+        rng.shuffle(tids)
+        v1 += tids[:len(tids) // 2].tolist()
+    v1 = set(v1)
+    return (val[val["trajectory_id"].isin(v1)].reset_index(drop=True),
+            val[~val["trajectory_id"].isin(v1)].reset_index(drop=True))
+
+
+BOOTSTRAP_SEED = 20260712
+
+
+def e1_12(env, seeds, alpha, B=2000):
+    """Additive (review M3): trajectory-clustered bootstrap CIs (B=2000,
+    percentile) for E1.2/E1.3/E1.4 coverage and the E1.8b LB coverage at the
+    recommended (q=0.25, alpha_risk=0.10) cell. Coverage indicators come from
+    seed-0 models (the seed-CI in the frozen JSONs quantifies training
+    variability; this quantifies sampling variability under dependence)."""
+    from xgboost import XGBRegressor
+    s = seeds[0]
+    Xtr, ytr = Xy(env["train"]); Xva, yva = Xy(env["val"])
+    Xte, yte = Xy(env["test"])
+    tau = env["tau"]
+    tids_te = env["test"]["trajectory_id"].to_numpy()
+    tva = env["val"]["trajectory_id"].to_numpy()
+    uniq = np.unique(tids_te)
+
+    per_traj = {}     # name -> {tid: (covered, total)}
+    def add(name, cov_bool, tids):
+        d = {}
+        for t in np.unique(tids):
+            m = tids == t
+            d[int(t)] = (int(cov_bool[m].sum()), int(m.sum()))
+        per_traj[name] = d
+
+    rf = fit_rf(Xtr, ytr, s)
+    for level, name in (("sample", "e1.2"), ("trajectory", "e1.3")):
+        sc = SplitConformal(rf, alpha, level=level)
+        sc.calibrate(Xva, yva, tva)
+        lo, hi, _ = sc.predict_interval(Xte)
+        add(name, (yte >= lo) & (yte <= hi), tids_te)
+    cqr = CQR(alpha=alpha, seed=s, **CQR_KW).fit(Xtr, ytr)
+    cqr.calibrate(Xva, yva, tva)
+    lo, hi, _ = cqr.predict_interval(Xte)
+    add("e1.4", (yte >= lo) & (yte <= hi), tids_te)
+
+    # ---- E1.8b recommended cell, replicated exactly then asserted ----------
+    a, _ = _fit_certified(env, s, alpha)
+    V1, V2 = _v1v2_split(env["val"])
+    XV1, _ = Xy(V1); XV2, yV2 = Xy(V2)
+    tf1, tf2, tft = _t_fail_map(V1), _t_fail_map(V2), _t_fail_map(env["test"])
+    stable1 = [t for t, v in tf1.items() if np.isnan(v)]
+    gate_kw = dict(n_estimators=CQR_KW.get("n_estimators", 200),
+                   max_depth=CQR_KW.get("max_depth", 4),
+                   learning_rate=0.05, subsample=0.9, random_state=s,
+                   tree_method="hist", device="cuda")
+    appr = ~env["train"]["censored"].to_numpy()
+    gm = XGBRegressor(objective="reg:quantileerror", quantile_alpha=0.25, **gate_kw)
+    gm.fit(np.asarray(Xtr)[appr], np.asarray(ytr, float)[appr])
+    grid = np.arange(5, tau, 5, dtype=float)
+    pick = None
+    gV1 = np.clip(gm.predict(XV1), 0, tau)
+    for lam in grid:
+        al = simulate_alarms(_series_by_traj(V1, gV1), lam)
+        k = sum(al[t] is not None for t in stable1)
+        ucb = float(stats.beta.ppf(0.95, k + 1, len(stable1) - k)) if k < len(stable1) else 1.0
+        if ucb <= 0.10:
+            pick = float(lam)
+        else:
+            break
+    frozen = json.loads((RESULTS / "e1.8b" / "result.json").read_text())
+    fcell = next(c for c in frozen["cells"]
+                 if c["gate_q"] == 0.25 and c["alpha_risk"] == 0.10)
+    assert pick == fcell["lambda_V1"], (pick, fcell["lambda_V1"])
+    gV2 = np.clip(gm.predict(XV2), 0, tau)
+    al2 = simulate_alarms(_series_by_traj(V2, gV2), pick)
+    qlo_v2 = a.cqr.lo_m.predict(XV2)
+    y2s = _series_by_traj(V2, yV2); q2s = _series_by_traj(V2, qlo_v2)
+    scores = []
+    for t, t_a in al2.items():
+        if t_a is None or np.isnan(tf2[t]):
+            continue
+        ts, qv = q2s[t]
+        i = np.where(ts == t_a)[0][0]
+        scores.append(qv[i] - y2s[t][1][i])
+    qhat_side = _conformal_quantile(np.asarray(scores), alpha)
+    assert qhat_side == fcell["qhat_side"], (qhat_side, fcell["qhat_side"])
+    gTe = np.clip(gm.predict(Xte), 0, tau)
+    alt = simulate_alarms(_series_by_traj(env["test"], gTe), pick)
+    qlo_te = a.cqr.lo_m.predict(Xte)
+    yts = _series_by_traj(env["test"], yte); qts = _series_by_traj(env["test"], qlo_te)
+    lb_ind = {}
+    for t, t_a in alt.items():
+        if t_a is None or np.isnan(tft[t]):
+            continue
+        ts, qv = qts[t]
+        i = np.where(ts == t_a)[0][0]
+        lb = max(qv[i] - qhat_side, 0.0)
+        lb_ind[int(t)] = (int(yts[t][1][i] >= lb), 1)
+    point_lb = sum(c for c, _ in lb_ind.values()) / len(lb_ind)
+    assert abs(point_lb - fcell["test_alarm_moment"]["lb_coverage"]) < 1e-12
+    per_traj["e1.8b_lb_recommended"] = lb_ind
+
+    # ---- clustered bootstrap ------------------------------------------------
+    brng = np.random.default_rng(BOOTSTRAP_SEED)
+    out = {}
+    names = list(per_traj)
+    draws = {n: [] for n in names}
+    for _ in range(B):
+        sample = brng.choice(uniq, size=len(uniq), replace=True)
+        for n in names:
+            d = per_traj[n]
+            cov = tot = 0
+            for t in sample:
+                if int(t) in d:
+                    c, m = d[int(t)]
+                    cov += c; tot += m
+            if tot:
+                draws[n].append(cov / tot)
+    for n in names:
+        v = np.asarray(draws[n])
+        d = per_traj[n]
+        point = sum(c for c, _ in d.values()) / sum(m for _, m in d.values())
+        out[n] = {"point": float(point),
+                  "ci95_clustered_bootstrap": [float(np.percentile(v, 2.5)),
+                                               float(np.percentile(v, 97.5))],
+                  "n_bootstrap_effective": int(len(v))}
+    save("e1.12", {"alpha": alpha, "B": B, "bootstrap_seed": BOOTSTRAP_SEED,
+                   "protocol": "seed-0 indicators; resample 604 test "
+                               "trajectories with replacement; percentile CI",
+                   "coverage": out}, env["is_real"])
+
+
+def e1_13(env, seeds, alpha):
+    """Additive (review M4): the fixed rule's own threshold swept over the LTT
+    grid on the seed-0 point predictor (persistence 3) — the uncertified
+    operating curve. No calibration anywhere."""
+    a, _ = _fit_certified(env, seeds[0], alpha)
+    Xte, yte = Xy(env["test"])
+    tau = env["tau"]
+    _, _, mid_t, _, _ = a.predict_interval(Xte)
+    series = _series_by_traj(env["test"], mid_t)
+    tfm = _t_fail_map(env["test"])
+    budget = C.PREDECESSOR["iac_budget_s"]
+    curve = []
+    for lam in np.arange(5, tau, 5, dtype=float):
+        met = M.actuation_metrics(simulate_alarms(series, lam), tfm, budget)
+        curve.append({"lambda": float(lam),
+                      "fmr": met["false_migration_rate"],
+                      "miss": met["miss_rate"],
+                      "lead_mean": met["lead_mean"],
+                      "n_caught": met["n_caught"]})
+    at60 = next(c for c in curve if c["lambda"] == 60.0)
+    frozen = json.loads((RESULTS / "e1.7" / "result.json").read_text())
+    ref = frozen["fixed_60s_point_rule_test"]
+    assert abs(at60["fmr"] - ref["false_migration_rate"]) < 1e-12
+    assert abs(at60["miss"] - ref["miss_rate"]) < 1e-12
+    save("e1.13", {"alpha": alpha, "grid": "5..895 step 5, persistence 3",
+                   "score": "two-stage median point prediction (as E1.7 fixed rule)",
+                   "consistency_lambda60_matches_e1_7": True,
+                   "curve": curve}, env["is_real"])
+
+
 REGISTRY = {"e1.1": e1_1,
             "e1.2": lambda e, s, a: _sc(e, "sample", "e1.2", s, a),
             "e1.3": lambda e, s, a: _sc(e, "trajectory", "e1.3", s, a),
             "e1.4": e1_4, "e1.5": e1_5, "e1.6": e1_6,
             "e1.7": lambda e, s, a: e1_7(e, s, a, args_alpha_risk=(0.15 if not e["is_real"] else C.RISK_ALPHA)),
             "e1.8": e1_8, "e1.8b": e1_8b, "e1.9": e1_9, "e1.10": e1_10,
+            "e1.11": e1_11, "e1.12": e1_12, "e1.13": e1_13,
             "width_by_ttf": width_by_ttf}
 
 

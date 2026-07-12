@@ -1,0 +1,41 @@
+{
+  "alpha": 0.1,
+  "B": 2000,
+  "bootstrap_seed": 20260712,
+  "protocol": "seed-0 indicators; resample 604 test trajectories with replacement; percentile CI",
+  "coverage": {
+    "e1.2": {
+      "point": 0.8923878264751842,
+      "ci95_clustered_bootstrap": [
+        0.8775239973212292,
+        0.9057587060049112
+      ],
+      "n_bootstrap_effective": 2000
+    },
+    "e1.3": {
+      "point": 0.9979369744772677,
+      "ci95_clustered_bootstrap": [
+        0.9968856964803929,
+        0.9987891584195252
+      ],
+      "n_bootstrap_effective": 2000
+    },
+    "e1.4": {
+      "point": 0.9838808691122851,
+      "ci95_clustered_bootstrap": [
+        0.9772260770890692,
+        0.9896047883027012
+      ],
+      "n_bootstrap_effective": 2000
+    },
+    "e1.8b_lb_recommended": {
+      "point": 0.9609756097560975,
+      "ci95_clustered_bootstrap": [
+        0.9321219587311365,
+        0.9851485148514851
+      ],
+      "n_bootstrap_effective": 2000
+    }
+  },
+  "data": "REAL"
+}

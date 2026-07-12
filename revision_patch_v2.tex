@@ -1,0 +1,147 @@
+% ============================================================================
+% REVISION PATCH v2 — harsh-review fixes (chat session, Fable 5)
+% Apply to paper/idea1/main.tex. Format: each item gives OLD → NEW exact text
+% (match on the OLD fragment; whitespace-insensitive). Items marked [FILL]
+% contain placeholders to be completed from the NEW experiment JSONs
+% (e1.11, e1.12, e1.13) — never hand-type numbers; extend scripts/tables.py.
+% ============================================================================
+
+% ---------------- M1: "real" overclaim — GLOBAL, submission-blocking ---------
+% The benchmark derives from a network simulator (predecessor's own limitation
+% (2)). Fix everywhere:
+
+% 1a. Abstract:
+OLD: On a public benchmark of 756 real lightpaths (2.7\,M records, four failure classes)
+NEW: On a public benchmark of 756 simulated lightpaths with realistic telemetry (2.7\,M records, four failure classes)
+
+% 1b. Abstract keyword-adjacent / anywhere else "real lightpaths" or
+%     "real-telemetry" appears (Intro ¶1, §II-C, Conclusion, contribution 1):
+%     replace "real lightpaths" → "lightpaths", "public real-telemetry
+%     benchmark" → "public telemetry benchmark", "real-data benchmark" →
+%     "public benchmark". Grep for: real light, real-telemetry, real data,
+%     real-data — adjust each occurrence; keep "real" only where it contrasts
+%     with our own synthetic multi-physics domain (E1.9 §VI-A), and there
+%     rename the domains "benchmark domain" and "synthetic multi-physics
+%     domain" to avoid real-vs-synthetic phrasing entirely.
+
+% 1c. §III-A, append after "...and their trajectories are almost surely
+%     censored under (1).":
+NEW-INSERT: The benchmark, while public and independently produced, derives
+from a network simulator rather than field telemetry~\cite{predecessor}; we
+therefore describe it as a public benchmark throughout, and note that the
+guarantees studied here are properties of the calibration methodology, which
+transfers to field data exactly to the extent that calibration data from the
+deployment domain are available (Sec.~\ref{sec:robustness}).
+
+% 1d. §VI-B, replace:
+OLD: The benchmark, while real and public, is a single 900-s-windowed dataset;
+NEW: The benchmark, while public, is a single simulator-derived,
+900-s-windowed dataset;
+
+% ---------------- M2: raw-quantile baseline [FILL from e1.11] ----------------
+% §IV-B, append at end of subsection:
+NEW-INSERT: A natural objection is that the quantile heads alone might
+suffice. They do not carry a guarantee, and empirically their coverage is
+[FILL: e1.11 raw two-sided quantile-head coverage on test, e.g., 0.9XX],
+[FILL: choose clause per result — if < 0.90: "breaching the nominal level and
+confirming that the conformal layer is what converts heuristic quantiles into
+a guarantee"; if >= 0.90: "nominally adequate on this benchmark but carrying
+no finite-sample assurance that this persists on the next dataset --- the
+conformal layer converts this empirical accident into a distribution-free
+guarantee, at a width cost of [FILL: width delta] s"]. Table~\ref{tab:XXX}
+reports the comparison. % [Claude Code: add row to the appropriate table or a
+% small new table tab:rawq via tables.py]
+
+% ---------------- M3: clustered bootstrap CIs [FILL from e1.12] --------------
+% §IV-A, replace:
+OLD: sample-level calibration achieves 0.8927 coverage (95\% CI [0.8919, 0.8936]) at the 0.90 nominal level---a small but statistically unambiguous breach of the guarantee
+NEW: sample-level calibration achieves 0.8927 coverage at the 0.90 nominal
+level (95\% trajectory-clustered bootstrap CI [FILL: e1.12 CI for E1.2], which
+accounts for within-trajectory dependence; the seed-level CI [0.8919, 0.8936]
+quantifies only training variability)---[FILL: if bootstrap CI excludes 0.90:
+"a breach of the guarantee that survives the dependence-aware uncertainty
+quantification"; else: "a breach at the point estimate whose
+dependence-aware interval overlaps the nominal level, which we report
+transparently; the trajectory-level repair below is warranted on theoretical
+grounds regardless"]
+% Also (same experiment): add trajectory-clustered bootstrap CIs alongside the
+% seed CIs for the headline coverages of E1.3, E1.4, and the E1.8b LB coverage
+% wherever they appear in text/tables — one systematic pass by tables.py.
+
+% ---------------- M4: fixed-rule sweep [FILL from e1.13] ---------------------
+% §V-B, replace:
+OLD: Second, no certified cell dominates on all three axes simultaneously: the fixed rule sits at an uncertified interior point of the frontier,
+NEW: Second, sweeping the fixed rule's own threshold traces its uncertified
+operating curve (Fig.~\ref{fig:frontier}); [FILL from e1.13: state the actual
+relation, expected form: "the certified $\alpha_{\mathrm{risk}}{=}0.10$ cells
+lie on or above this curve at comparable empirical FMR, so the certificate is
+obtained without sacrificing attainable operating points"; if some certified
+cells fall below the curve, state which and by how much --- honestly]. No
+certified cell dominates on all three axes simultaneously,
+% Figure 5: add the swept fixed-rule curve (thin line + small markers, ACCENT
+% color) behind the certified points; extend the caption accordingly; apply
+% minor fix m3 in the same edit (inset or axis break for the q=0.75,
+% α=0.01 outlier).
+
+% ---------------- M5: conservatism paragraph (text-only) ---------------------
+% §IV-A, append at end of subsection (after "...without surrendering validity."):
+NEW-INSERT: The max-score choice deserves comment: it is the crudest valid
+aggregation, guaranteeing coverage at \emph{every} timestep of a covered
+trajectory, and is the source of the over-coverage visible throughout
+(0.984--0.998 at 0.90 nominal). Milder within-trajectory aggregations (e.g.,
+per-trajectory score quantiles) would tighten intervals at the cost of
+weakening the within-trajectory guarantee to a per-timestep-fraction
+statement; we adopt the conservative end of this spectrum deliberately,
+since the actuation layer of Sec.~\ref{sec:actuation} --- not interval
+tightness --- is where operational sharpness is recovered, and we flag the
+sharper aggregations as a natural refinement.
+
+% ---------------- M6: multiplicity sentences (text-only) ---------------------
+% §V-B, append at end of subsection:
+NEW-INSERT: Each cell's certificate is a marginal 95\% Clopper--Pearson
+statement; selecting the recommended cell after inspecting the table leaves
+that cell's own certificate intact (selection uses only validation quantities
+the certificate already conditions on), but simultaneous validity across all
+nine cells would require a multiplicity correction. Under a Bonferroni
+adjustment ($\delta = 0.05/9$) the recommended cell's bound moves from
+[FILL: current bound] to [FILL: Bonferroni bound from e1.10 recomputation ---
+cheap: rerun the CP bound arithmetic only, no re-simulation], which does not
+change any conclusion.
+
+% ---------------- m1: Table IV protocol column -------------------------------
+% tables.py: add a "protocol" column to the guaranteed-lead table
+% ("full-val λ" for the symmetric E1.8 row; "V1/V2" for E1.8b rows) and a
+% caption sentence: "Rows are not directly comparable across protocols; see
+% Sec.~V-D."
+
+% ---------------- m2: "pre-registered" --------------------------------------
+OLD: within the pre-registered $\pm 10\%$ tolerance
+NEW: within the $\pm 10\%$ tolerance specified in advance in the study's
+analysis protocol (archived in the repository)
+
+% ---------------- m4: calibration-size sentence ------------------------------
+% §V-C, append after "...so calibration certified existing behavior rather than correcting it.":
+NEW-INSERT: The bound is calibrated on 78 alarm-moment scores per cell; at
+this size the realized coverage of a nominal-0.90 conformal bound
+concentrates within roughly $\pm 0.05$ of nominal (Beta-distributed under
+exchangeability), consistent with the 0.961--0.976 observed.
+
+% ---------------- m5: IaC framing -------------------------------------------
+% §I ¶4 ("This paper closes the gap..."), replace:
+OLD: replace the pipeline's fixed alarm threshold with a gate carrying a certified false-migration bound, and certify
+NEW: replace the fixed alarm threshold governing the previously measured
+orchestration pipeline with a gate carrying a certified false-migration
+bound---certifying the decision layer of that loop, whose latency we take as
+measured in~\cite{predecessor} rather than re-measuring---and certify
+
+% ---------------- m8: "industry-standard" -----------------------------------
+OLD: relative to the industry-standard fixed rule, at an empirical
+NEW: relative to the fixed threshold-persistence rule of the predecessor
+pipeline (representative of threshold-based industry practice), at an empirical
+% Also apply the same softening at the two other "industry-standard"
+% occurrences (contribution 3; §V-B first paragraph).
+
+% ---------------- m6/m7 (reference & author TODOs) ---------------------------
+% Resolve remaining refs.bib TODO fields where online verification permits;
+% author block and acknowledgments remain for Omar (submission week).
+% ============================================================================

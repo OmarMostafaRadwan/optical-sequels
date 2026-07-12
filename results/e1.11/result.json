@@ -1,0 +1,15 @@
+{
+  "alpha": 0.1,
+  "protocol": "raw q0.05/q0.95 heads, clipped to [0,tau], no conformal calibration, 10 seeds",
+  "coverage_mean_ci": [
+    0.9679544608973882,
+    0.9678681018328219,
+    0.9680408199619546
+  ],
+  "width_mean_ci": [
+    462.84275975624524,
+    462.73798770854245,
+    462.94753180394804
+  ],
+  "data": "REAL"
+}

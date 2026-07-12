@@ -66,17 +66,21 @@ def tab_frontier():
 # ---- Table: guaranteed lead time (E1.8b + E1.8 naive baseline) ---------------
 def tab_guaranteed_lead():
     e8, e8b = load("e1.8"), load("e1.8b")
+    boot = load("e1.12")["coverage"]["e1.8b_lb_recommended"]["ci95_clustered_bootstrap"]
     g = e8["guaranteed_lead"]
     rows = [
-        "symmetric (E1.8) & 0.50 & 0.05 & 40 & --- & "
+        "symmetric (E1.8) & full-val $\\lambda$ & 0.50 & 0.05 & 40 & --- & "
         f"{g['median']:.1f} & {f(g['frac_gt_budget'],3)} & --- & {e8['n_caught']} \\\\"
         "\n\\midrule"
     ]
     for c in e8b["cells"]:
         t = c["test_alarm_moment"]
+        cov = f(t["lb_coverage"], 3)
+        if c["gate_q"] == 0.25 and c["alpha_risk"] == 0.10:
+            cov += f" [{f(boot[0],3)}, {f(boot[1],3)}]"
         rows.append(
-            f"alarm-moment (E1.8b) & {c['gate_q']:.2f} & {c['alpha_risk']:.2f} & "
-            f"{c['lambda_V1']:.0f} & {f(t['lb_coverage'],3)} & "
+            f"alarm-moment (E1.8b) & V1/V2 & {c['gate_q']:.2f} & "
+            f"{c['alpha_risk']:.2f} & {c['lambda_V1']:.0f} & {cov} & "
             f"{t['LB']['median']:.1f} & {f(t['frac_LB_gt_budget'],3)} & "
             f"{f(t['frac_LB_gt_budget_caught_only'],3)} & {t['n_caught']} \\\\")
     body = (
@@ -84,24 +88,51 @@ def tab_guaranteed_lead():
         "\\caption{Guaranteed lead time at alarm moments (bound level "
         "$1-\\alpha=0.90$). The symmetric-interval bound is vacuous; the "
         "alarm-moment one-sided bound (V1/V2 protocol) restores the guarantee. "
-        "LB coverage target $\\geq 0.90$.}\n"
+        "LB coverage target $\\geq 0.90$; the bracketed interval is the 95\\% "
+        "trajectory-clustered bootstrap CI for the recommended cell. Rows are "
+        "not directly comparable across protocols; see "
+        "Sec.~\\ref{sec:coupling}.}\n"
         "\\label{tab:lead}\n"
-        "\\begin{tabular}{lcccccccc}\n\\toprule\n"
-        "bound & $q$ & $\\alpha_{\\mathrm{risk}}$ & $\\hat\\lambda$ & "
+        "\\begin{tabular}{llcccccccc}\n\\toprule\n"
+        "bound & protocol & $q$ & $\\alpha_{\\mathrm{risk}}$ & $\\hat\\lambda$ & "
         "LB cover. & LB med.\\ (s) & frac $>6.7$\\,s & "
         "frac $>6.7$\\,s (caught) & $n_{\\mathrm{caught}}$ \\\\\n\\midrule\n"
         + "\n".join(rows) +
         "\n\\bottomrule\n\\end{tabular}\n\\end{table*}\n")
-    write("tab_guaranteed_lead.tex", "results/e1.8*, e1.8b", body)
+    write("tab_guaranteed_lead.tex", "results/e1.8*, e1.8b, e1.12", body)
+
+
+# ---- Table: raw quantile heads vs CQR (E1.11 vs E1.4) -------------------------
+def tab_rawq():
+    e11, e4 = load("e1.11"), load("e1.4")
+    c11, w11 = e11["coverage_mean_ci"], e11["width_mean_ci"]
+    c4, w4 = e4["coverage_clipped_mean_ci"], e4["width_clipped_mean_ci"]
+    body = (
+        "\\begin{table}[!t]\n\\centering\n"
+        "\\caption{Unconformalized quantile heads versus CQR at $\\alpha=0.10$ "
+        "(10 seeds; clipped intervals; mean [95\\% seed CI]). Only the "
+        "conformalized row carries a finite-sample guarantee.}\n"
+        "\\label{tab:rawq}\n"
+        "\\setlength{\\tabcolsep}{2.5pt}\n"
+        "\\begin{tabular}{lcc}\n\\toprule\n"
+        "method & coverage & mean width (s) \\\\\n\\midrule\n"
+        f"raw $\\hat q_{{0.05}}/\\hat q_{{0.95}}$ heads & "
+        f"{f(c11[0],4)} [{f(c11[1],4)}, {f(c11[2],4)}] & "
+        f"{w11[0]:.1f} [{w11[1]:.1f}, {w11[2]:.1f}] \\\\\n"
+        f"CQR (trajectory-calibrated) & "
+        f"{f(c4[0],4)} [{f(c4[1],4)}, {f(c4[2],4)}] & "
+        f"{w4[0]:.1f} [{w4[1]:.1f}, {w4[2]:.1f}] \\\\"
+        "\n\\bottomrule\n\\end{tabular}\n\\end{table}\n")
+    write("tab_rawq.tex", "results/e1.11, e1.4", body)
 
 
 # ---- Table: shift stress test (E1.9, 4 directions x 3 layers) ----------------
 def tab_shift():
     e = load("e1.9")
-    order = [("real in-domain", "real_in_domain"),
-             ("real $\\rightarrow$ synth", "real_to_synth"),
+    order = [("benchmark in-domain", "real_in_domain"),
+             ("benchmark $\\rightarrow$ synth", "real_to_synth"),
              ("synth in-domain", "synth_in_domain"),
-             ("synth $\\rightarrow$ real", "synth_to_real")]
+             ("synth $\\rightarrow$ benchmark", "synth_to_real")]
     rows = [f"{lab} & {f(e[k]['raw']['coverage'],4)} & "
             f"{f(e[k]['clipped_to_tau_eval']['coverage'],4)} & "
             f"{f(e[k]['approaching_only_raw']['coverage'],4)} \\\\"
@@ -173,4 +204,5 @@ if __name__ == "__main__":
     tab_shift()
     tab_mondrian()
     tab_censoring()
+    tab_rawq()
     print("[tables] done")
