@@ -1,0 +1,84 @@
+{
+  "alpha": 0.1,
+  "real_in_domain": {
+    "raw": {
+      "coverage": 0.9838808691122851,
+      "mean_width": 536.7851899075999,
+      "median_width": 579.4531860351562,
+      "n": 537560
+    },
+    "clipped_to_tau_eval": {
+      "coverage": 0.9838808691122851,
+      "mean_width": 492.88547387037596,
+      "median_width": 542.755859375,
+      "n": 537560
+    },
+    "approaching_only_raw": {
+      "coverage": 0.9527380822515545,
+      "mean_width": 845.9051387860313,
+      "median_width": 967.2989311218262,
+      "n": 183340
+    }
+  },
+  "real_to_synth": {
+    "raw": {
+      "coverage": 0.25420258620689656,
+      "mean_width": 599.470392010438,
+      "median_width": 484.18524169921875,
+      "n": 18560
+    },
+    "clipped_to_tau_eval": {
+      "coverage": 0.7717133620689656,
+      "mean_width": 83.21587724069069,
+      "median_width": 0.0,
+      "n": 18560
+    },
+    "approaching_only_raw": {
+      "coverage": 0.4961950059453032,
+      "mean_width": 764.49975966999,
+      "median_width": 899.3088684082031,
+      "n": 8410
+    }
+  },
+  "synth_in_domain": {
+    "raw": {
+      "coverage": 0.9952586206896552,
+      "mean_width": 406.6962802794473,
+      "median_width": 382.04443740844727,
+      "n": 18560
+    },
+    "clipped_to_tau_eval": {
+      "coverage": 0.9952586206896552,
+      "mean_width": 279.60377835364176,
+      "median_width": 284.0439796447754,
+      "n": 18560
+    },
+    "approaching_only_raw": {
+      "coverage": 0.9895362663495838,
+      "mean_width": 448.1296026032546,
+      "median_width": 478.9373092651367,
+      "n": 8410
+    }
+  },
+  "synth_to_real": {
+    "raw": {
+      "coverage": 0.2743898355532406,
+      "mean_width": 405.4794170548602,
+      "median_width": 429.8175277709961,
+      "n": 537560
+    },
+    "clipped_to_tau_eval": {
+      "coverage": 0.2743898355532406,
+      "mean_width": 366.4116844472169,
+      "median_width": 398.0004577636719,
+      "n": 537560
+    },
+    "approaching_only_raw": {
+      "coverage": 0.8045216537580452,
+      "mean_width": 471.42848302286274,
+      "median_width": 494.9689712524414,
+      "n": 183340
+    }
+  },
+  "data": "REAL"
+}

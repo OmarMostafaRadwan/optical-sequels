@@ -1,0 +1,10 @@
+# virtual environment
+.venv/
+
+# raw Mendeley dataset — download via DOI 10.17632/y3pspy7j83.1 (CC BY 4.0);
+# SHA256 prefixes recorded in paper/idea1/FROZEN_NUMBERS.md provenance section
+data/mendeley/*.txt
+
+# python
+__pycache__/
+*.pyc

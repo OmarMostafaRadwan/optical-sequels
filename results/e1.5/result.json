@@ -1,0 +1,29 @@
+{
+  "alpha": 0.1,
+  "treatment_A_two_stage": {
+    "coverage": 0.9891379566932064,
+    "mean_width": 332.21658393258946,
+    "median_width": 83.58453369140625,
+    "n": 537560,
+    "stage1_val_err": 0.1047330217758775
+  },
+  "treatment_A_clipped": {
+    "coverage": 0.9891379566932064,
+    "mean_width": 332.21658393258946,
+    "median_width": 83.58453369140625,
+    "n": 537560
+  },
+  "treatment_B_interval_censored": {
+    "coverage": 0.9838808691122851,
+    "mean_width": 536.7851899075999,
+    "median_width": 579.4531860351562,
+    "n": 537560
+  },
+  "treatment_B_clipped": {
+    "coverage": 0.9838808691122851,
+    "mean_width": 492.88547387037596,
+    "median_width": 542.755859375,
+    "n": 537560
+  },
+  "data": "REAL"
+}
