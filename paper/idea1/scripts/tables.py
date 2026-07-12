@@ -45,14 +45,14 @@ def tab_frontier():
             f"{f(r['frac_lead_gt_budget'],3)} \\\\")
     fr = e["fixed_rule_reference"]
     body = (
-        "\\begin{table*}[t]\n\\centering\n"
+        "\\begin{table*}[!t]\n\\centering\n"
         "\\caption{Conservatism frontier: gate-score quantile $q$ $\\times$ risk "
         "budget $\\alpha_{\\mathrm{risk}}$. $\\lambda$ is LTT-calibrated on "
         f"validation ($n_{{\\mathrm{{stable}}}}={e['n_stable_val']}$, "
         "Clopper--Pearson 95\\%); operating characteristics are test-set. "
         "Fixed 60-s reference rule (uncertified): miss rate "
         f"{fr['miss_rate']:.4f}, mean lead {fr['lead_mean']:.1f}\\,s. "
-        "Source: \\texttt{results/e1.10/result.json}.}\n"
+        "}\n"
         "\\label{tab:frontier}\n"
         "\\begin{tabular}{cccccccccc}\n\\toprule\n"
         "$q$ & $\\alpha_{\\mathrm{risk}}$ & cert.? & $\\hat\\lambda$ & "
@@ -80,12 +80,11 @@ def tab_guaranteed_lead():
             f"{t['LB']['median']:.1f} & {f(t['frac_LB_gt_budget'],3)} & "
             f"{f(t['frac_LB_gt_budget_caught_only'],3)} & {t['n_caught']} \\\\")
     body = (
-        "\\begin{table*}[t]\n\\centering\n"
+        "\\begin{table*}[!t]\n\\centering\n"
         "\\caption{Guaranteed lead time at alarm moments (bound level "
         "$1-\\alpha=0.90$). The symmetric-interval bound is vacuous; the "
         "alarm-moment one-sided bound (V1/V2 protocol) restores the guarantee. "
-        "LB coverage target $\\geq 0.90$. Sources: "
-        "\\texttt{results/e1.8/result.json}, \\texttt{results/e1.8b/result.json}.}\n"
+        "LB coverage target $\\geq 0.90$.}\n"
         "\\label{tab:lead}\n"
         "\\begin{tabular}{lcccccccc}\n\\toprule\n"
         "bound & $q$ & $\\alpha_{\\mathrm{risk}}$ & $\\hat\\lambda$ & "
@@ -108,11 +107,11 @@ def tab_shift():
             f"{f(e[k]['approaching_only_raw']['coverage'],4)} \\\\"
             for lab, k in order]
     body = (
-        "\\begin{table}[t]\n\\centering\n"
+        "\\begin{table}[!t]\n\\centering\n"
         "\\caption{Coverage under cross-domain shift (nominal 0.90). Targets are "
         "the evaluation domain's native censored targets; ``clipped'' projects "
         "intervals onto $[0,\\tau_{\\mathrm{eval}}]$. "
-        "Source: \\texttt{results/e1.9/result.json}.}\n"
+        "}\n"
         "\\label{tab:shift}\n"
         "\\begin{tabular}{lccc}\n\\toprule\n"
         "direction & raw & clipped & approaching-only \\\\\n\\midrule\n"
@@ -134,10 +133,9 @@ def tab_mondrian():
                 f"{f(ov['coverage'],4)} & {ovc['mean_width']:.1f} & "
                 f"{ovc['median_width']:.1f} \\\\")
     body = (
-        "\\begin{table}[t]\n\\centering\n"
+        "\\begin{table}[!t]\n\\centering\n"
         "\\caption{Mondrian (class-conditional) calibration at $\\alpha=0.10$: "
-        "per-class coverage and clipped interval widths. "
-        "Source: \\texttt{results/e1.6/result.json}.}\n"
+        "per-class coverage and clipped interval widths.}\n"
         "\\label{tab:mondrian}\n"
         "\\begin{tabular}{lccc}\n\\toprule\n"
         "class & coverage & mean width (s) & median width (s) \\\\\n\\midrule\n"
@@ -152,11 +150,11 @@ def tab_censoring():
     a, ac = e["treatment_A_two_stage"], e["treatment_A_clipped"]
     b, bc = e["treatment_B_interval_censored"], e["treatment_B_clipped"]
     body = (
-        "\\begin{table}[t]\n\\centering\n"
+        "\\begin{table}[!t]\n\\centering\n"
         "\\caption{Censoring treatments at $\\alpha=0.10$ (clipped widths). "
         "Treatment A's stage-1 censored-vs-approaching routing error is "
         f"{f(a['stage1_val_err'],4)} (validation); coverage remains valid by the "
-        "three-route design. Source: \\texttt{results/e1.5/result.json}.}\n"
+        "three-route design.}\n"
         "\\label{tab:censoring}\n"
         "\\setlength{\\tabcolsep}{4pt}\n"
         "\\begin{tabular}{lccc}\n\\toprule\n"

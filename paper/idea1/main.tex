@@ -312,6 +312,16 @@ conservative choice) yields 0.9979 coverage. The repair is valid but blunt;
 the remainder of this section recovers efficiency without surrendering
 validity.
 
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{F1_calibration_diagonal}
+\caption{Coverage calibration at the nominal $1-\alpha=0.90$ level.
+Sample-level split conformal breaches its guarantee under trajectory
+dependence (0.8927 empirical coverage), while trajectory-level calibration
+(0.9979) and CQR (0.9837) remain valid.}
+\label{fig:calibration}
+\end{figure}
+
 \subsection{Conformalized Quantile Regression}
 Trajectory-calibrated CQR attains 0.9837 coverage (10 seeds, CI $[0.9835,
 0.9840]$) with mean clipped width 492.5\,s (CI $[491.7, 493.2]$)---one-third
@@ -352,6 +362,15 @@ honestly price failure-mode difficulty into the interval.
 
 \input{tables/tab_mondrian}
 
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=.92\textwidth]{F4_mondrian_by_class}
+\caption{Mondrian (class-conditional) calibration at $\alpha=0.10$. Every
+failure class meets the 0.90 coverage target (left), while clipped interval
+widths adapt to failure-mode difficulty (right).}
+\label{fig:mondrian}
+\end{figure*}
+
 \subsection{Interval Geometry: All Information Lives in the Lower Bound}
 \label{sec:geometry}
 Two structural findings shape everything downstream
@@ -371,6 +390,17 @@ concentrating its samples where all intervals are wide---while conditionally,
 EDFA is the harder class, consistent with the point-error ranking
 in~\cite{predecessor}. Uncertainty quantification thus separates two notions
 of difficulty that point metrics conflate.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=.92\textwidth]{F3_width_bounds_vs_ttf}
+\caption{Clipped CQR interval geometry versus true time-until-failure on
+failing test trajectories. Left: EDFA intervals are wider than NLI at every
+bin not saturated at the cap. Right: the upper bound is pinned at
+$\tau=900$\,s in every bin, so the intervals are effectively one-sided and
+all usable information lives in the lower bound.}
+\label{fig:widthttf}
+\end{figure*}
 
 \section{Certified Actuation}\label{sec:actuation}
 
@@ -414,6 +444,17 @@ worthless at once, which is itself deployment guidance.
 
 \input{tables/tab_frontier}
 
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{F5_frontier}
+\caption{The certified operating frontier on the test set: miss rate versus
+mean lead time by gate quantile $q$ and risk budget
+$\alpha_{\mathrm{risk}}$, where every plotted point carries a certified
+false-migration bound. The $\alpha_{\mathrm{risk}}=0.10$ cells improve on
+the uncertified fixed 60-s rule on both axes.}
+\label{fig:frontier}
+\end{figure}
+
 \subsection{Guaranteed Lead Time at Alarm Moments}\label{sec:leadtime}
 The operator's final question is not interval coverage but: \emph{when the
 alarm fires, how much time is provably left?} Naive use of the marginal
@@ -446,6 +487,29 @@ already conservative at $\ge 90\%$ of alarm moments, so calibration certified
 existing behavior rather than correcting it.
 
 \input{tables/tab_guaranteed_lead}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{F2_fan_edfa_trajectory}
+\caption{A real EDFA test trajectory: OSNR declines toward the 15\,dB hard
+threshold (top), and the certified gate alarms inside the one-sided
+guaranteed region $[\mathrm{LB},\tau)$ (bottom). At the alarm moment the
+certified minimum remaining time is 31.4\,s---above the 6.7\,s orchestration
+budget, against a true lead of 51\,s---under the 90\%-coverage alarm-moment
+guarantee.}
+\label{fig:fan}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{F6_guaranteed_lead}
+\caption{Guaranteed minimum remaining time at alarm moments (p5--p95 band,
+median, mean) against the 6.7\,s orchestration budget. The naive symmetric
+bound is vacuous (all mass at 0\,s), while the alarm-moment one-sided
+bound---valid at the 90\% coverage target---clears the budget for
+85.9--90.8\% of caught failures at the $\alpha_{\mathrm{risk}}=0.10$ gates.}
+\label{fig:lead}
+\end{figure}
 
 \subsection{Gate--Bound Coupling}\label{sec:coupling}
 One cell exposes a phenomenon we believe is general. At the tight gate
@@ -486,6 +550,17 @@ Sec.~\ref{sec:actuation} tells the operator exactly how much such data
 certification requires.
 
 \input{tables/tab_shift}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{F7_shift_degradation}
+\caption{Empirical coverage under cross-domain shift at the nominal 0.90
+level, in three layers: raw intervals, intervals clipped to the evaluation
+domain's cap, and approaching-only samples. Raw cross-domain coverage
+collapses to 0.25--0.27; the approaching-only layer separates the genuine
+exchangeability violation from the censoring-cap artifact.}
+\label{fig:shift}
+\end{figure}
 
 \subsection{Honest Scope}
 Three boundaries deserve statement. The guarantees are \emph{marginal} (or
@@ -554,84 +629,5 @@ generated directly from the frozen result files.
 
 \bibliographystyle{IEEEtran}
 \bibliography{refs}
-
-% =============================================================================
-% Figures (all from figs/, generated by make_figs.py from frozen JSONs)
-% =============================================================================
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=\columnwidth]{F1_calibration_diagonal}
-\caption{Coverage calibration at nominal $1-\alpha=0.90$: sample-level split
-conformal under-covers (0.8927, exchangeability violation); trajectory-level
-calibration (0.9979) and CQR (0.9837) are valid. Sources:
-\texttt{results/e1.2,e1.3,e1.4/result.json}. \todo{polish caption}}
-\label{fig:calibration}
-\end{figure}
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=\columnwidth]{F2_fan_edfa_trajectory}
-\caption{One real EDFA test trajectory: OSNR decline toward the 15 dB
-threshold (top) and the one-sided guaranteed region $[\mathrm{LB},\tau)$ with
-the certified-gate alarm moment (bottom); at the alarm, $\mathrm{LB}=31.4$ s
-$>$ the 6.7 s IaC budget (true lead 51 s). Gate $\lambda$ and
-$\hat q_{\mathrm{side}}$ from \texttt{results/e1.8b/result.json}; trajectory
-band regenerated deterministically (seed 0, frozen split;
-\texttt{figs/data/fan\_edfa\_trajectory.json}). \todo{polish caption}}
-\label{fig:fan}
-\end{figure}
-
-\begin{figure*}[t]
-\centering
-\includegraphics[width=.92\textwidth]{F3_width_bounds_vs_ttf}
-\caption{Clipped CQR interval geometry vs time-until-failure (failing test
-trajectories): EDFA is wider than NLI at every non-cap-saturated bin (left);
-the upper bound is pinned at $\tau=900$ s everywhere, so all interval
-information lives in the lower bound (right). Source:
-\texttt{results/width\_by\_ttf/result.json}. \todo{polish caption}}
-\label{fig:widthttf}
-\end{figure*}
-
-\begin{figure*}[t]
-\centering
-\includegraphics[width=.92\textwidth]{F4_mondrian_by_class}
-\caption{Mondrian per-class calibration: all four classes meet the 0.90
-target (left); clipped width adapts to class difficulty (right). Source:
-\texttt{results/e1.6/result.json}. \todo{polish caption}}
-\label{fig:mondrian}
-\end{figure*}
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=\columnwidth]{F5_frontier}
-\caption{The conservatism frontier (test): certified operating points by
-gate quantile $q$ and risk budget $\alpha_{\mathrm{risk}}$; the
-$\alpha_{\mathrm{risk}}=0.10$ cells dominate the uncertified fixed 60-s rule
-on both miss rate and mean lead. Source:
-\texttt{results/e1.10/result.json}. \todo{polish caption}}
-\label{fig:frontier}
-\end{figure}
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=\columnwidth]{F6_guaranteed_lead}
-\caption{Guaranteed minimum remaining time at alarm moments (p5--p95 band,
-median, mean) vs the 6.7 s budget: the naive symmetric bound is vacuous (all
-mass at 0); the alarm-moment one-sided bound clears the budget for
-85.9--90.8\% of caught failures at the $\alpha_{\mathrm{risk}}=0.10$ cells.
-Sources: \texttt{results/e1.8,e1.8b/result.json}. \todo{polish caption}}
-\label{fig:lead}
-\end{figure}
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=\columnwidth]{F7_shift_degradation}
-\caption{Coverage under cross-domain shift (nominal 0.90): raw, clipped to
-$\tau_{\mathrm{eval}}$, and approaching-only layers for all four
-train$\to$eval directions. Source: \texttt{results/e1.9/result.json}.
-\todo{polish caption}}
-\label{fig:shift}
-\end{figure}
 
 \end{document}
