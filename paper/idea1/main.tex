@@ -6,9 +6,8 @@
 % workflow, plan §8.4); verify JOCN's CURRENT template + submission checklist
 % at https://opg.optica.org/jocn/ before submission and port.
 %
-% TODO (Omar): ABSTRACT_INTRO.md was never created — the approved abstract and
-% §1 Introduction text from the chat session are NOT in the repo. Both remain
-% \todo placeholders below. Paste the approved text and delete this note.
+% Abstract + §1 merged from abstract_intro_v1_1.tex (2026-07-12; archived to
+% drafts/). Its "bound <= 9.9%" phrasing matches the §5.2 frozen-numbers fix.
 %
 % All results tables AUTO-GENERATED from frozen results/ JSONs (tag
 % results-freeze-v1) by scripts/tables.py; figures from figs/make_figs.py.
@@ -40,8 +39,32 @@ pattern (plan §8.6); ORCIDs; corresponding author}}
 \maketitle
 
 \begin{abstract}
-\todo{APPROVED ABSTRACT MISSING — ABSTRACT\_INTRO.md was not created; paste
-the approved abstract from the chat session.}
+Machine-learning failure prediction is entering optical network operations,
+but the automation it triggers acts on uncertified point estimates: a
+predicted time-to-failure crossing a hand-tuned threshold. We present, to our
+knowledge, the first conformal prediction framework for optical soft-failure
+management, providing distribution-free, finite-sample guarantees at every
+stage of a closed prediction--remediation loop. On a public benchmark of 756
+real lightpaths (2.7\,M records, four failure classes), sample-level conformal
+calibration violates its nominal guarantee under trajectory dependence (0.893
+empirical coverage at 0.90 nominal); trajectory-level, censoring-aware
+conformalized quantile regression restores validity (0.984) under 66\% target
+censoring, with Mondrian per-class guarantees. We then replace the fixed alarm
+threshold of an Infrastructure-as-Code restoration pipeline with a
+Learn-then-Test-calibrated gate carrying a certified false-migration bound. On
+the resulting risk--performance frontier, certified operating points reduce
+miss rate (8.7\% vs.\ 10.7\%) and increase mean lead time (87\,s vs.\ 54\,s)
+relative to the industry-standard fixed rule, at an empirical false-migration
+rate of 7.5\% versus the fixed rule's 5.5\% --- the difference being that ours
+carries a distribution-free certificate (bound $\le 9.9\%$) while the fixed
+rule offers no guarantee at all. A one-sided conformal bound calibrated at
+alarm moments further certifies the minimum time remaining at each alert: at
+the recommended operating point it exceeded the pipeline's measured 6.7\,s
+orchestration budget in 90.8\% of caught failures, versus 0\% for naive
+marginal intervals. Cross-domain stress tests quantify where the guarantees
+break, and we derive the calibration-sample arithmetic governing when
+certification is feasible --- turning statistical guarantees into deployable
+engineering requirements.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -51,9 +74,114 @@ conformal risk control, censored regression, infrastructure as code.
 
 % =============================================================================
 \section{Introduction}\label{sec:intro}
-\todo{APPROVED §1 INTRODUCTION MISSING — ABSTRACT\_INTRO.md was not created;
-paste the approved introduction from the chat session. Contributions list per
-plan §3.2; cite \cite{musumeci2025tutorial,predecessor}.}
+
+Optical transport networks carry the overwhelming majority of global Internet
+traffic, and their operation is undergoing a shift from reactive to proactive
+fault management. Rather than waiting for a quality-of-transmission alarm to
+trigger restoration after service is already degraded, a growing body of work
+trains machine-learning models to predict soft failures --- gradual OSNR
+degradations caused by amplifier aging or accumulating nonlinear
+interference --- before they escalate, and couples these predictions to
+automated remediation. Our previous work~\cite{predecessor} demonstrated a
+complete loop of this kind: a tree-ensemble regressor predicts time-to-failure
+(TTF) from physics-inspired telemetry features, and an Infrastructure-as-Code
+(IaC) orchestration layer executes make-before-break migration within a
+measured 6.7\,s end-to-end budget, on a public benchmark of 756 real
+lightpaths.
+
+Yet this progress exposes a trust gap at the heart of proactive operations.
+The automation acts on an uncertified point estimate: migration fires when
+predicted TTF crosses a hand-tuned threshold, and nothing in the pipeline
+tells the operator how often that decision will be wrong. A recent tutorial in
+this journal identifies uncertainty quantification as a critical open
+challenge for ML-based failure management~\cite{musumeci2025tutorial} --- and
+the concern is concrete: a false migration consumes protection capacity and
+operator attention; a missed failure defeats the system's purpose; and no
+amount of test-set accuracy converts a point prediction into a statement an
+operator can act on with known risk. Network operators are asked to delegate
+mission-critical actions to models that offer, at best, average-case error
+metrics.
+
+Conformal prediction offers precisely the missing ingredient:
+distribution-free, finite-sample coverage guarantees that hold for any
+underlying model, requiring only exchangeability of calibration and test
+data~\cite{vovk2005book,angelopoulos2023gentle}. Together with its recent
+extensions to risk control --- which calibrate arbitrary decision rules to
+certified error bounds~\cite{angelopoulos2021ltt,angelopoulos2022crc} --- it
+has begun to enter communications research, with applications to wireless
+resource allocation and
+scheduling~\cite{cohen2022wireless,urllc2023conformal}. Optical failure
+management, however, presents three obstacles that this literature does not
+address. First, telemetry arrives as trajectories: samples within a
+lightpath's time series are strongly dependent, violating the exchangeability
+that naive conformal calibration assumes. Second, the natural prediction
+target --- time to failure --- is heavily censored: in our benchmark, 66\% of
+samples belong to observation windows in which failure never occurs, so the
+target is only known to exceed the horizon. Third, and most fundamentally, the
+quantity an operator needs certified is not interval coverage but
+\emph{actuation risk}: the probability that the automation migrates traffic
+off a healthy link, and the minimum time genuinely remaining when it fires.
+Interval validity and decision validity are related but distinct, and
+certifying the latter at data-dependent alarm moments requires care that
+generic conformal recipes do not provide.
+
+This paper closes the gap between proactive prediction and certified action.
+Working on the same public benchmark and orchestration pipeline
+as~\cite{predecessor} --- so that every guarantee is anchored to a reproduced,
+published baseline --- we construct valid prediction intervals for censored
+TTF under trajectory dependence, replace the pipeline's fixed alarm threshold
+with a gate carrying a certified false-migration bound, and certify the
+minimum lead time available to the orchestrator at the moment each alarm
+fires.
+
+Our contributions are:
+\begin{enumerate}
+\item \textbf{To our knowledge, the first conformal uncertainty
+quantification framework for optical failure management.} We construct
+conformalized quantile regression intervals for censored time-to-failure
+targets on a public real-telemetry benchmark, and show that naive sample-level
+calibration is invalid under trajectory dependence (empirical coverage 0.893
+at 0.90 nominal), while trajectory-level calibration restores
+distribution-free validity (CQR: 0.984).
+\item \textbf{Censoring-aware conformal constructions with per-class
+guarantees.} A three-route cap-aware treatment and an interval-censored
+treatment both maintain validity under 66\% target censoring; Mondrian
+calibration yields per-class coverage $\ge 0.98$ with interval widths that
+honestly rank failure-mode difficulty, and a counterfactual reweighting
+analysis shows marginal width comparisons are confounded by sample
+composition.
+\item \textbf{Certified actuation for self-healing networks.} We calibrate
+the migration gate of a GitOps/Terraform restoration pipeline via
+Learn-then-Test, yielding a distribution-free certified bound on the
+false-migration rate. On the resulting frontier, certified operating points
+improve on the industry-standard fixed-threshold rule in both miss rate
+(8.7\% vs.\ 10.7\%) and mean lead time (87\,s vs.\ 54\,s), at a higher
+empirical false-migration rate (7.5\% vs.\ 5.5\%) that --- unlike the fixed
+rule's --- is covered by a certificate (bound $\le 9.9\%$). We derive the
+sample-size arithmetic governing when certification is feasible ($n \ge 59$
+stable trajectories at $\alpha_{\mathrm{risk}}{=}0.05$; $n \ge 298$ at
+$0.01$).
+\item \textbf{Guaranteed lead time at decision moments.} A one-sided conformal
+lower bound calibrated at alarm moments certifies, with 90\% target coverage
+(0.961 empirical), the minimum time remaining at alarm: it exceeded the
+pipeline's measured 6.7\,s orchestration budget in 90.8\% of caught
+failures --- where naive marginal intervals certify 0\%. En route we identify
+\emph{gate--bound coupling}: tight risk gates fire only after the informative
+lower quantile has collapsed, so actuation-risk level and lead-time
+certifiability trade off jointly rather than independently.
+\end{enumerate}
+
+The remainder of this paper is organized as follows.
+Section~\ref{sec:related} positions this work against ML-based optical
+failure management, the conformal and risk-control literature, and conformal
+methods in communications. Section~\ref{sec:prelim} describes the benchmark,
+the censored TTF target, and the reproduced baseline. Section~\ref{sec:intervals}
+develops valid prediction intervals under trajectory dependence and censoring.
+Section~\ref{sec:actuation} presents the certified migration gate, the
+operating frontier, and the alarm-moment lead-time guarantee.
+Section~\ref{sec:robustness} quantifies behavior under distribution shift and
+states the framework's scope; Section~\ref{sec:discussion} discusses
+operational implications, and Section~\ref{sec:conclusion} concludes.
 
 % =============================================================================
 % Body v1 (from paper_body_v1.tex) begins here.
