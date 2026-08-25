@@ -385,5 +385,13 @@ def f2():
 if __name__ == "__main__":
     for fn in (f1, f3, f4, f5, f6, f7, f8, f2):   # F2 last (loads raw data once)
         print(f"[figs] {fn.__name__}", file=sys.stderr, flush=True)
-        fn()
+        try:
+            fn()
+        except FileNotFoundError as exc:
+            # F8 needs results/e1.16 (the calibration-size sweep), which is
+            # not part of results-freeze-v5. Skip rather than abort so the
+            # other figures still regenerate; main.tex does not
+            # \includegraphics F8, so a missing F8 cannot reach the PDF.
+            print(f"[figs] SKIPPED {fn.__name__}: {exc}", file=sys.stderr,
+                  flush=True)
     print("[figs] done", file=sys.stderr)
