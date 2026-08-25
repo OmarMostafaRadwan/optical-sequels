@@ -48,8 +48,10 @@ def f1():
     for name, cov, c, m in pts:
         ax.scatter(0.90, cov, s=45, color=c, marker=m, zorder=3, label=f"{name}: {cov:.4f}")
     ax.axvline(0.90, color="k", lw=0.5, alpha=0.3)
-    ax.annotate("under-coverage\n(no guarantee under dependence)",
-                xy=(0.902, pts[0][1]), xytext=(0.935, 0.873),
+    # wrapped onto three lines: the one-line form overran the axes and the
+    # closing parenthesis was clipped out of the saved PDF bounding box
+    ax.annotate("under-coverage\n(no guarantee\nunder dependence)",
+                xy=(0.902, pts[0][1]), xytext=(0.928, 0.860),
                 arrowprops=dict(arrowstyle="->", lw=0.7), fontsize=7.5)
     ax.set_xlabel("nominal coverage 1−α")
     ax.set_ylabel("empirical test coverage")

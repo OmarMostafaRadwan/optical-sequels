@@ -174,7 +174,7 @@ useless at this data scale (best certified miss rate 0.305 vs.\ the fixed
 rule's 0.135), and we show the recurrent split's apparent certifiability was
 false --- a concrete instance of inflated sample counts producing worthless
 certificates. We derive the sample-size arithmetic
-($n \ge 59$ / $\ge 298$ independent stable lightpaths for
+($n \ge 59$ / $\ge 299$ independent stable lightpaths for
 $\alpha_{\mathrm{risk}}{=}0.05$/$0.01$ at 95\% confidence).
 \item \textbf{The guarantee-semantics frontier.} Expectation-level
 certification (conformal risk control) recovers gates matching the fixed
@@ -533,7 +533,7 @@ whose Clopper--Pearson 95\% upper bound on validation FMR stays below
 $\alpha_{\mathrm{risk}}$; with $n$ independent stable lightpaths and zero
 observed false migrations the bound is $1 - \delta^{1/n}$, so
 $\alpha_{\mathrm{risk}}{=}0.05$ at $\delta{=}0.05$ requires $n \ge 59$ and
-$0.01$ requires $n \ge 298$. Our validation partition provides
+$0.01$ requires $n \ge 299$. Our validation partition provides
 $n{=}113$ --- and here the recurrence structure becomes decisive: the
 recurrent split appeared to provide 302 independent units and certified
 usable gates; honest counting shows those certificates were artifacts of
@@ -584,7 +584,7 @@ $\lambda \in [55, 110]$ and \textbf{match the fixed rule's miss rate exactly
 vs.\ 60.5\,s)}, with 99.4\% of caught failures leading the 6.7\,s
 orchestration budget (Table~\ref{tab:crc}, Fig.~\ref{fig:certcost}). Even
 $\alpha{=}0.01$ becomes
-feasible (requiring only $n > 99$), though the resulting gate is
+feasible (requiring only $n \ge 99$), though the resulting gate is
 operationally useless (miss 0.94) --- feasibility and usefulness separate
 under both semantics.
 
@@ -595,7 +595,11 @@ $\alpha{=}0.10$ cells is \textbf{0.139} --- above the budget in this single
 draw, fully consistent with $\mathbb{E}[\mathrm{FMR}] \le 0.10$ (the 95\%
 sampling interval at $n_{\mathrm{test}}{=}151$ spans $\approx[0.08, 0.20]$),
 and exactly the outcome an operator relying on a per-deployment protection
-would not be protected against. The choice between semantics is thus a
+would not be protected against. The uncertified fixed rule's realized rate
+(0.113) is of the same magnitude, and the gap is well inside the sampling
+interval at $n_{\mathrm{test}}{=}151$ --- the difference is not that CRC
+gates err more, but that only they come with a stated expectation to hold
+them to. The choice between semantics is thus a
 genuine engineering decision: average-case certification at achievable data
 scales, or per-deployment confidence at data scales this benchmark does not
 provide. We know of no prior work that exhibits this frontier on a concrete
@@ -762,8 +766,9 @@ into policy and audit. What this paper adds is the honest price list. The
 interval layer is cheap: validity survives dependence, censoring, and unseen
 plant. The actuation layer is where data costs bind: high-probability gate
 certification needs hundreds of independent stable entities; expectation
-certification needs half that, and buys a weaker promise whose realized-draw
-behavior we exhibit; a certified lead-time floor is a second, additive
+certification needs roughly a third of that ($n \ge 99$ vs.\ $n \ge 299$ at
+$\alpha_{\mathrm{risk}} = 0.01$), and buys a weaker promise whose
+realized-draw behavior we exhibit; a certified lead-time floor is a second, additive
 budget. The recurrence discovery converts these from abstractions into a
 concrete warning --- our own earlier evaluation, and the benchmark
 creators', counted dependent entities as independent, and on the recurrent

@@ -31,7 +31,8 @@ them together: (1) semantics — expectation-level only; (2) the realized test
 lightpath-FMR at those cells is 0.139 > 0.10 in this draw (n=151, 95%
 sampling CI ≈ [0.08, 0.20]) — consistent with E[FMR] ≤ 0.10 and a live
 illustration of what expectation certification does not promise
-per-deployment. α=0.01 becomes feasible (q=0.75, λ=10, k=0; needs n > 99)
+per-deployment. α=0.01 becomes feasible (q=0.75, λ=10, k=0; needs n ≥ 99,
+since ⌊0.01·(99+1)⌋ − 1 = 0)
 but useless (miss 0.94).
 
 **E1.8b-CRC rerun at (q=0.25, α=0.10) — lead-time guarantee NOT rescued:**
@@ -146,7 +147,8 @@ crossing 0.
 
 LTT unit = one Bernoulli per val lightpath; n = 113;
 min certifiable bound at zero false migrations = 1 − 0.05^(1/113) = **0.0262**
-(so α_risk = 0.01 is never certifiable — would need n ≥ 298 lightpaths).
+(so α_risk = 0.01 is never certifiable — would need n ≥ 299 lightpaths;
+1 − 0.05^(1/298) = 0.010002 > 0.01, 1 − 0.05^(1/299) = 0.009969).
 
 E1.10 frontier (q × α_risk); operating chars are test-set; FMR is
 lightpath-level; fixed 60-s rule: **miss 0.135, lead 60.46 s**:

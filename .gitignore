@@ -16,3 +16,7 @@ __pycache__/
 *.bbl
 *.blg
 *.toc
+
+# latexmk build database
+*.fdb_latexmk
+*.fls

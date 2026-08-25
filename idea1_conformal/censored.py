@@ -138,10 +138,15 @@ def crc_lambda(upper_by_traj_val: dict, t_fail_val: dict,
 
         R_hat_n(lambda) <= alpha_risk - (1 - alpha_risk)/n
 
-    form. Feasibility requires alpha_risk > (1-alpha_risk)/n, i.e.
-    n > (1-alpha_risk)/alpha_risk — n > 99 for alpha_risk = 0.01, so the
-    113 validation lightpaths CAN in principle certify 0.01 under CRC
-    (needs k = 0), where LTT's floor 1-delta^(1/n) = 0.026 never could.
+    form. Feasibility requires alpha_risk >= (1-alpha_risk)/n, i.e.
+    n >= (1-alpha_risk)/alpha_risk — equivalently (k+B)/(n+1) <= alpha_risk
+    at k = 0, i.e. n >= 1/alpha_risk - 1. For alpha_risk = 0.01 that is
+    n >= 99 (NOT n > 99: at n = 99, 1/(99+1) = 0.01 <= 0.01 exactly, and
+    floor(0.01*(99+1)) - 1 = 0 tolerated violations — verified numerically,
+    2026-08-25 cosmetic pass). So the 113 validation lightpaths CAN in
+    principle certify 0.01 under CRC (needs k = 0), where LTT's floor
+    1-delta^(1/n) = 0.026 never could (that needs n >= 299, not 298:
+    1-0.05^(1/298) = 0.010002 > 0.01).
     Tolerated false migrations at n = 113: k <= 10 (alpha 0.10),
     k <= 4 (0.05), k = 0 (0.01) — versus LTT's k <= ~5 / ~1 / infeasible.
 
