@@ -11,6 +11,8 @@ Usage:
     python -m idea1_conformal.experiments e1.8          # guaranteed lead-time vs IaC budget
     python -m idea1_conformal.experiments e1.9          # cross-domain shift stress test
     python -m idea1_conformal.experiments e1.10         # (q, alpha_risk) conservatism frontier
+    python -m idea1_conformal.experiments e1.15         # 25-split certification (Stage B)
+    python -m idea1_conformal.experiments e1.16         # calibration-size sweep (Stage B)
     python -m idea1_conformal.experiments width_by_ttf  # NLI-vs-EDFA width diagnostic (Discussion)
     python -m idea1_conformal.experiments all
 Options: --seeds N (default from config), --alpha A, --synthetic (force synthetic),
@@ -1320,6 +1322,44 @@ def e1_14(env, seeds, alpha):
     save("e1.14", payload, env["is_real"])
 
 
+# --------------------------- Stage B (paper-final-v5) ------------------------
+def _stageb_helpers():
+    """Private helpers handed to idea1_conformal._stageb so that module can
+    reuse the exact E1.7/E1.10/E1.14 code path without importing this one
+    (circular)."""
+    return {"Xy": Xy, "cal_draw": _cal_draw, "series_by_traj": _series_by_traj,
+            "t_fail_map": _t_fail_map, "lp_of_map": _lp_of_map,
+            "fit_rf": fit_rf, "results": RESULTS}
+
+
+def _whole_feat(env):
+    """Reassemble the full feature frame from the partitions already in `env`
+    (train/val/test exhaust it), so Stage B re-splits without reloading the
+    2.7 M-record benchmark a second time."""
+    import pandas as pd
+    feat = pd.concat([env["train"], env["val"], env["test"]], ignore_index=True)
+    feat = feat.sort_values(["trajectory_id", "t"]).reset_index(drop=True)
+    n_tid = feat["trajectory_id"].nunique()
+    assert n_tid == 3024, f"expected 3024 trajectories, got {n_tid}"
+    return feat
+
+
+def e1_15(env, seeds, alpha):
+    """Multi-split certification over 25 lightpath-grouped splits."""
+    from ._stageb import run_e1_15
+    assert env["is_real"], "E1.15 is a paper experiment — real data only"
+    run_e1_15(_whole_feat(env), env["tau"], _stageb_helpers(), save,
+              cqr_kw=CQR_KW or None)
+
+
+def e1_16(env, seeds, alpha):
+    """Calibration-size sweep with the test partition held fixed."""
+    from ._stageb import run_e1_16
+    assert env["is_real"], "E1.16 is a paper experiment — real data only"
+    run_e1_16(_whole_feat(env), env["tau"], _stageb_helpers(), save,
+              cqr_kw=CQR_KW or None)
+
+
 REGISTRY = {"e1.1": e1_1,
             "e1.2": lambda e, s, a: _sc(e, "sample", "e1.2", s, a),
             "e1.3": lambda e, s, a: _sc(e, "trajectory", "e1.3", s, a),
@@ -1327,7 +1367,7 @@ REGISTRY = {"e1.1": e1_1,
             "e1.7": lambda e, s, a: e1_7(e, s, a, args_alpha_risk=(0.15 if not e["is_real"] else C.RISK_ALPHA)),
             "e1.8": e1_8, "e1.8b": e1_8b, "e1.9": e1_9, "e1.10": e1_10,
             "e1.11": e1_11, "e1.12": e1_12, "e1.13": e1_13,
-            "e1.14": e1_14,
+            "e1.14": e1_14, "e1.15": e1_15, "e1.16": e1_16,
             "width_by_ttf": width_by_ttf}
 
 

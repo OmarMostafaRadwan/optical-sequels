@@ -6,7 +6,11 @@ Run from anywhere: python paper/idea1/scripts/tables.py
 """
 from __future__ import annotations
 import json
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from stageb_stats import e1_15_stats          # noqa: E402  (derived Stage B stats)
 
 ROOT = Path(__file__).resolve().parents[3]
 RES = ROOT / "results"
@@ -29,22 +33,72 @@ def write(name, src, body):
     print(f"[tables] {name}")
 
 
-# ---- Table: conservatism frontier (E1.10, all 9 cells) -----------------------
+# ---- multi-split (E1.15) helpers ---------------------------------------------
+def mcell(ms, q, ar, tag):
+    """E1.15 across-splits aggregate for one (q, alpha_risk) cell under
+    semantics `tag` ('ltt' or 'crc')."""
+    for c in ms["cells"]:
+        if abs(c["gate_q"] - q) < 1e-9 and abs(c["alpha_risk"] - ar) < 1e-9:
+            return c[tag]
+    raise KeyError((q, ar, tag))
+
+
+def medrange(d, nd=3):
+    """median [5th, 95th pct] across splits — Table I's bracketed style."""
+    if not d or not d.get("n"):
+        return "---"
+    return f"{d['median']:.{nd}f} [{d['p5']:.{nd}f}, {d['p95']:.{nd}f}]"
+
+
+def meanci(mean, ci, nd=3):
+    """mean [95% CI] across splits — Table I's bracketed style."""
+    return f"{mean:.{nd}f} [{ci[0]:.{nd}f}, {ci[1]:.{nd}f}]"
+
+
+def pval(p):
+    """LaTeX math for a p-value: plain below 3 digits, else a x 10^b."""
+    if p >= 1e-3:
+        return f"{p:.3f}"
+    m, ex = f"{p:.1e}".split("e")
+    return f"{m}\\times 10^{{{int(ex)}}}"
+
+
+def ci95_of(values):
+    """Seed-CI on a mean, same t-based convention as common.metrics.ci95
+    (used for Table I). Kept local so tables.py stays import-light."""
+    import statistics
+    import math
+    v = [float(x) for x in values]
+    m = statistics.fmean(v)
+    if len(v) < 2:
+        return [float("nan"), float("nan")]
+    from scipy import stats as _st
+    h = _st.t.ppf(0.975, len(v) - 1) * statistics.stdev(v) / math.sqrt(len(v))
+    return [m - h, m + h]
+
+
+# ---- Table: conservatism frontier (E1.10 single split + E1.15 across splits) --
 def tab_frontier():
-    e = load("e1.10")
+    e, ms = load("e1.10"), load("e1.15")
     rows = []
     for r in e["rows"]:
+        q, ar = r["gate_q"], r["alpha_risk"]
+        m = mcell(ms, q, ar, "ltt")
+        seed = (f"{m['frac_seeds_certifiable']:.2f} & "
+                f"{medrange(m['lambda'], 0)} & {medrange(m['miss_rate'])}")
         if not r.get("certifiable"):
-            rows.append(f"{r['gate_q']:.2f} & {r['alpha_risk']:.2f} & no & "
-                        "--- & --- & --- & --- & --- & --- & --- \\\\")
+            rows.append(f"{q:.2f} & {ar:.2f} & no & --- & --- & --- & --- & "
+                        f"--- & --- & --- & {seed} \\\\")
             continue
         rows.append(
-            f"{r['gate_q']:.2f} & {r['alpha_risk']:.2f} & yes & {r['lambda']:.0f} & "
+            f"{q:.2f} & {ar:.2f} & yes & {r['lambda']:.0f} & "
             f"{f(r['certified_fmr_bound'],4)} & "
             f"{f(r['false_migration_rate_lightpath'],4)} & "
             f"{f(r['miss_rate'],4)} & {r['n_caught']} & {r['lead_mean']:.1f} & "
-            f"{f(r['frac_lead_gt_budget'],3)} \\\\")
+            f"{f(r['frac_lead_gt_budget'],3)} & {seed} \\\\")
     fr = e["fixed_rule_reference"]
+    st = e1_15_stats(ms)
+    lb, fm, pv = st["ltt_best_miss"], st["fixed_miss"], st["ltt_vs_fixed"]
     body = (
         "\\begin{table*}[!t]\n\\centering\n"
         "\\caption{Conservatism frontier: gate-score quantile $q$ $\\times$ risk "
@@ -55,15 +109,39 @@ def tab_frontier():
         "the empirical FMR is the matching lightpath-level rate. "
         "Fixed 60-s reference rule (uncertified): miss rate "
         f"{fr['miss_rate']:.4f}, mean lead {fr['lead_mean']:.1f}\\,s. "
-        "}\n"
+        "The last three columns repeat the entire certification over "
+        f"{ms['n_splits']} independent lightpath-grouped splits (E1.15, seeds "
+        f"{ms['split_seeds'][0]}--{ms['split_seeds'][-1]}, identical "
+        "protocol): the fraction of splits in which the cell certifies at all, "
+        "and the median [5th, 95th percentile] of $\\hat\\lambda$ and of the "
+        "test miss rate over the splits that do. The domination is the stable "
+        f"finding, not its size: the LTT-certified gate is worse than the "
+        f"fixed rule in {pv['n_a_gt_b']} of {pv['n']} splits and better in "
+        f"{pv['n_b_gt_a']} (paired gap "
+        f"$+{pv['mean_diff']:.3f}$ [$+{pv['ci95'][0]:.3f}$, "
+        f"$+{pv['ci95'][1]:.3f}$], Wilcoxon $p={pval(pv['wilcoxon_p'])}$), but "
+        f"the best certified miss rate has median {lb['median']:.3f} "
+        f"[{lb['p5']:.3f}, {lb['p95']:.3f}] against the fixed rule's "
+        f"{fm['median']:.3f} [{fm['p5']:.3f}, {fm['p95']:.3f}] --- the "
+        f"seed-42 value of {st['seed42_ltt_best']:.3f} shown at left is the "
+        f"worst of the {pv['n']}. $\\alpha_{{\\mathrm{{risk}}}}=0.01$ "
+        f"certifies in {st['n_splits_alpha001_certifiable']} of {pv['n']} "
+        "splits: at $n=113$ that cell is arithmetically out of reach, not "
+        "unlucky.}\n"
         "\\label{tab:frontier}\n"
-        "\\begin{tabular}{cccccccccc}\n\\toprule\n"
+        "\\setlength{\\tabcolsep}{3pt}\\footnotesize\n"
+        "\\begin{tabular}{ccccccccccccc}\n\\toprule\n"
+        "& & \\multicolumn{8}{c}{lightpath-grouped split, seed 42} & "
+        f"\\multicolumn{{3}}{{c}}{{across {ms['n_splits']} splits}} \\\\\n"
+        "\\cmidrule(lr){3-10}\\cmidrule(lr){11-13}\n"
         "$q$ & $\\alpha_{\\mathrm{risk}}$ & cert.? & $\\hat\\lambda$ & "
         "cert.\\ bound & emp.\\ FMR & miss & $n_{\\mathrm{caught}}$ & "
-        "$\\overline{\\mathrm{lead}}$ (s) & frac $>6.7$\\,s \\\\\n\\midrule\n"
+        "$\\overline{\\mathrm{lead}}$ (s) & frac $>6.7$\\,s & "
+        "cert.\\ frac & $\\hat\\lambda$ & miss \\\\\n\\midrule\n"
         + "\n".join(rows) +
         "\n\\bottomrule\n\\end{tabular}\n\\end{table*}\n")
-    write("tab_frontier.tex", "results/e1.10/result.json", body)
+    write("tab_frontier.tex",
+          "results/e1.10/result.json, results/e1.15/result.json", body)
 
 
 # ---- Table: guaranteed lead time (E1.8b + E1.8 naive baseline) ---------------
@@ -230,24 +308,39 @@ def tab_censoring():
 
 # ---- Table: CRC-certified gates at alpha_risk=0.10 (E1.14) -------------------
 def tab_crc():
-    e = load("e1.14")
+    e, ms = load("e1.14"), load("e1.15")
+    qb = ms["question_b_crc_expectation"]
     rows = []
     for r in e["rows"]:
         if not (r.get("certifiable") and r["alpha_risk"] == 0.10):
             continue
+        q = r["gate_q"]
+        m = mcell(ms, q, 0.10, "crc")
+        b = qb["per_q"][str(q)]
         rows.append(
-            f"CRC, $q={r['gate_q']:.2f}$ & {r['lambda']:.0f} & "
+            f"CRC, $q={q:.2f}$ & {r['lambda']:.0f} & "
             f"$\\mathbb{{E}}[\\mathrm{{FMR}}] \\le 0.10$ & "
             f"{f(r['false_migration_rate_lightpath'],3)} & "
             f"{f(r['miss_rate'],3)} & {r['n_caught']} & "
-            f"{r['lead_mean']:.1f} & {f(r['frac_lead_gt_budget'],3)} \\\\")
+            f"{r['lead_mean']:.1f} & {f(r['frac_lead_gt_budget'],3)} & "
+            f"{m['frac_seeds_certifiable']:.2f} & "
+            f"{meanci(b['mean'], b['ci95'])} & "
+            f"{medrange(m['miss_rate'])} \\\\")
     fr = e["fixed_rule_reference"]
     e17 = load("e1.7")["fixed_60s_point_rule_test"]
+    fx = ms["fixed_rule_across_seeds"]
+    fxci = ci95_of([p["fixed_60s_point_rule_test"]
+                    ["false_migration_rate_lightpath"]
+                    for p in ms["per_seed"]])
     rows.append("\\midrule\nfixed 60-s rule & 60 & none & "
                 f"{f(e17['false_migration_rate_lightpath'],3)} & "
                 f"{f(fr['miss_rate'],3)} & {e17['n_caught']} & "
                 f"{fr['lead_mean']:.1f} & "
-                f"{f(e17['frac_lead_gt_budget'],3)} \\\\")
+                f"{f(e17['frac_lead_gt_budget'],3)} & --- & "
+                f"{meanci(fx['false_migration_rate_lightpath']['mean'], fxci)} & "
+                f"{medrange(fx['miss_rate'])} \\\\")
+    st = e1_15_stats(ms)
+    b10, b05 = st["crc_fmr_a010_by_split"], st["crc_fmr_a005_by_split"]
     body = (
         "\\begin{table*}[!t]\n\\centering\n"
         "\\caption{Expectation-level (CRC) certified gates at "
@@ -259,15 +352,40 @@ def tab_crc():
         "CRC guarantee holds in expectation over calibration+test draws, "
         "and this single draw realizes 0.139 at the 0.10 budget "
         "(95\\% sampling interval $\\approx[0.08, 0.20]$ at "
-        "$n_{\\mathrm{test}}=151$ lightpaths).}\n"
+        "$n_{\\mathrm{test}}=151$ lightpaths). The last three columns repeat "
+        f"the certification over {ms['n_splits']} independent "
+        f"lightpath-grouped splits (E1.15, seeds {ms['split_seeds'][0]}--"
+        f"{ms['split_seeds'][-1]}); the realized-FMR column there is the "
+        "\\emph{mean} over splits per gate, i.e.\\ the Monte-Carlo estimate of "
+        "the very quantity CRC certifies. Averaging the three gates within "
+        "each split first (they share a split, a model and a test partition), "
+        f"that estimate is {b10['mean']:.3f} "
+        f"[{b10['ci95'][0]:.3f}, {b10['ci95'][1]:.3f}] --- sitting \\emph{{on}} "
+        f"the 0.10 budget rather than under it ($t$-test vs.\\ 0.10, "
+        f"$p={st['crc_fmr_a010_t_vs_alpha']:.2f}$) --- while "
+        f"{st['crc_fmr_a010_draws_above']} of "
+        f"{st['crc_fmr_a010_draws_total']} individual split$\\times$gate "
+        f"draws exceed it, spanning {st['crc_fmr_a010_draw_min']:.3f} to "
+        f"{st['crc_fmr_a010_draw_max']:.3f}. At the tighter "
+        f"$\\alpha_{{\\mathrm{{risk}}}}=0.05$ cells the same estimate is "
+        f"{b05['mean']:.3f} [{b05['ci95'][0]:.3f}, {b05['ci95'][1]:.3f}], "
+        f"below budget, with {st['crc_fmr_a005_splits_above']} of "
+        f"{b05['n']} splits above it. Expectation-level certification does "
+        "exactly what it promises and nothing more.}\n"
         "\\label{tab:crc}\n"
-        "\\begin{tabular}{lccccccc}\n\\toprule\n"
+        "\\setlength{\\tabcolsep}{2.4pt}\\footnotesize\n"
+        "\\begin{tabular}{lcccccccccc}\n\\toprule\n"
+        "& & & \\multicolumn{5}{c}{split seed 42} & "
+        f"\\multicolumn{{3}}{{c}}{{across {ms['n_splits']} splits}} \\\\\n"
+        "\\cmidrule(lr){4-8}\\cmidrule(lr){9-11}\n"
         "gate & $\\hat\\lambda$ & certificate & realized FMR (test) & miss & "
         "$n_{\\mathrm{caught}}$ & $\\overline{\\mathrm{lead}}$ (s) & "
-        "frac $>6.7$\\,s \\\\\n\\midrule\n"
+        "frac $>6.7$\\,s & cert.\\ frac & realized FMR (mean) & miss \\\\\n"
+        "\\midrule\n"
         + "\n".join(rows) +
         "\n\\bottomrule\n\\end{tabular}\n\\end{table*}\n")
-    write("tab_crc.tex", "results/e1.14/result.json", body)
+    write("tab_crc.tex",
+          "results/e1.14/result.json, results/e1.15/result.json", body)
 
 
 # ---- Table: seen-plant vs unseen-plant bridge (E1.1 both splits) --------------
@@ -280,7 +398,7 @@ def tab_bridge():
         "under the recurrent trajectory-level split of prior work versus the "
         "lightpath-grouped split (10 seeds, mean [95\\% CI]).}\n"
         "\\label{tab:bridge}\n"
-        "\\setlength{\\tabcolsep}{3.5pt}\n"
+        "\\setlength{\\tabcolsep}{2.6pt}\n"   # 3.5pt overran \columnwidth by 2.8pt
         "\\begin{tabular}{lccc}\n\\toprule\n"
         "split & MAE (s) & $R^2$ & censored frac. \\\\\n\\midrule\n"
         f"recurrent (prior protocol) & {old['mae_mean']:.2f} "

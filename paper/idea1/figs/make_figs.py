@@ -170,6 +170,63 @@ def f5():
     plt.close(fig)
 
 
+# ---- F8: certified miss rate vs calibration size (E1.16) ---------------------
+def f8():
+    """Certified miss rate against the number of independent calibration
+    lightpaths, under both guarantee semantics, with the uncertified fixed
+    rule as the horizontal reference and the benchmark's own operating point
+    (n=113) marked. Lower panel: the point-prediction MAE paid for the extra
+    calibration units, since beyond n=113 they come out of the training set."""
+    e = load("e1.16")
+    curve = e["curve"]
+    n = np.array([c["n_cal_lightpaths"] for c in curve], float)
+    fixed = e["reference_fixed_rule_miss_frozen"]
+    n_op = 113
+
+    fig, (ax, ax2) = plt.subplots(
+        2, 1, figsize=(3.5, 4.1), sharex=True,
+        gridspec_kw=dict(height_ratios=[2.05, 1.0]))
+
+    for key, color, marker, label in (
+            ("best_certified_miss_ltt", CLS["edfa"], "o",
+             "LTT (high-probability)"),
+            ("best_certified_miss_crc", CLS["nli"], "s",
+             "CRC (expectation)")):
+        med = np.array([c[key]["median"] if c[key]["n"] else np.nan
+                        for c in curve], float)
+        p5 = np.array([c[key]["p5"] if c[key]["n"] else np.nan
+                       for c in curve], float)
+        p95 = np.array([c[key]["p95"] if c[key]["n"] else np.nan
+                        for c in curve], float)
+        ax.fill_between(n, p5, p95, color=color, alpha=0.16, lw=0)
+        ax.plot(n, med, marker=marker, ms=4, lw=1.4, color=color, label=label)
+
+    ax.axhline(fixed, color=ACCENT, ls="--", lw=1.1,
+               label=f"uncertified fixed 60-s rule ({fixed:.3f})")
+    ax.axvline(n_op, color="k", lw=0.7, alpha=0.35)
+    ax.annotate(f"this benchmark\n(n = {n_op})", xy=(n_op, ax.get_ylim()[1]),
+                xytext=(n_op + 8, 0.93), fontsize=6.8, ha="left", va="top")
+    ax.set_ylabel("best certified miss rate (test)")
+    ax.set_ylim(0, 1.0)
+    ax.grid(alpha=0.3, lw=0.5)
+    ax.legend(loc="center right", fontsize=6.6, frameon=False)
+    ax.set_title("certified miss rate vs. calibration size", fontsize=8.5)
+
+    mae = np.array([c["point_mae_test"]["median"] for c in curve], float)
+    m5 = np.array([c["point_mae_test"]["p5"] for c in curve], float)
+    m95 = np.array([c["point_mae_test"]["p95"] for c in curve], float)
+    ax2.fill_between(n, m5, m95, color="#666666", alpha=0.18, lw=0)
+    ax2.plot(n, mae, marker="^", ms=4, lw=1.4, color="#333333")
+    ax2.axvline(n_op, color="k", lw=0.7, alpha=0.35)
+    ax2.annotate("calibration units past n = 113\ncome out of the training set",
+                 xy=(n_op + 6, mae.max()), fontsize=6.5, ha="left", va="top")
+    ax2.set_xlabel("independent calibration lightpaths n")
+    ax2.set_ylabel("point MAE (s)")
+    ax2.grid(alpha=0.3, lw=0.5)
+    fig.savefig(FIGS / "F8_certified_miss_vs_n.pdf")
+    plt.close(fig)
+
+
 # ---- F6: guaranteed lead-time distributions (summary-stat rendering) ---------
 def f6():
     e8, e8b = load("e1.8"), load("e1.8b")
@@ -326,7 +383,7 @@ def f2():
 
 
 if __name__ == "__main__":
-    for fn in (f1, f3, f4, f5, f6, f7, f2):   # F2 last (loads raw data once)
+    for fn in (f1, f3, f4, f5, f6, f7, f8, f2):   # F2 last (loads raw data once)
         print(f"[figs] {fn.__name__}", file=sys.stderr, flush=True)
         fn()
     print("[figs] done", file=sys.stderr)
