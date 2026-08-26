@@ -118,8 +118,41 @@ def e1_15_stats(ms=None) -> dict:
                       for p in ps for q in GATE_QS
                       if (row(p["crc_rows"], q, 0.10) or {}).get("certifiable")])
 
+    # ---- lead-time across splits (pre-submission edit 1) -----------------
+    # cells[] already carries median/p5/p95 for lead_mean and
+    # frac_lead_gt_budget; Table VI reports mean [95% CI], so those are
+    # recomputed here from the raw per-split rows. The fixed rule's
+    # frac_lead_gt_budget is not in fixed_rule_across_seeds and is likewise
+    # taken from per_seed. Nothing is re-run: all of it is on disk.
+    fixed_lead = np.array([p["fixed_60s_point_rule_test"]["lead_mean"]
+                           for p in ps])
+    fixed_frac = np.array([p["fixed_60s_point_rule_test"]
+                           ["frac_lead_gt_budget"] for p in ps])
+    lead_per_q, frac_per_q, lead_paired, frac_paired = {}, {}, {}, {}
+    for q in GATE_QS:
+        rs = [row(p["crc_rows"], q, 0.10) for p in ps]
+        ok = [(r, f, ff) for r, f, ff in zip(rs, fixed_lead, fixed_frac)
+              if r and r.get("certifiable")]
+        L = np.array([r["lead_mean"] for r, _, _ in ok])
+        F = np.array([r["frac_lead_gt_budget"] for r, _, _ in ok])
+        fl = np.array([f for _, f, _ in ok])
+        ff = np.array([x for _, _, x in ok])
+        lead_per_q[str(q)] = summary(L)
+        frac_per_q[str(q)] = summary(F)
+        lead_paired[str(q)] = paired(L, fl)
+        frac_paired[str(q)] = paired(F, ff)
+
     i42 = seeds.index(42)
     return {
+        # ---- lead time across splits ----
+        "crc_lead_a010_per_q": lead_per_q,
+        "crc_frac_budget_a010_per_q": frac_per_q,
+        "crc_lead_vs_fixed_per_q": lead_paired,
+        "crc_frac_budget_vs_fixed_per_q": frac_paired,
+        "fixed_lead": summary(fixed_lead),
+        "fixed_frac_budget": summary(fixed_frac),
+        "seed42_fixed_lead": float(fixed_lead[i42]),
+        "seed42_fixed_frac_budget": float(fixed_frac[i42]),
         "n_splits": len(ps), "seeds": seeds,
         "seed42_index": i42,
         # ---- (a) ----

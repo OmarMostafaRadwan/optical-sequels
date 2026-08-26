@@ -20,3 +20,14 @@ __pycache__/
 # latexmk build database
 *.fdb_latexmk
 *.fls
+
+# internal working notes — reviewer-facing rationale, not for publication
+REFRAMING_NOTES.md
+PRESUBMISSION_EDITS.md
+
+# superseded draft exports and regenerable bundles
+paper/paper2v*.pdf
+paper/idea1_overleaf.zip
+
+# predecessor's published PDF (cited by DOI in refs.bib; no need to redistribute)
+paper_iac_aff.pdf

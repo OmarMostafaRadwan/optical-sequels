@@ -87,6 +87,14 @@ def claims_e1_15(s):
          f"({b10['mean']:.3f}, 95\\% CI $[{b10['ci95'][0]:.3f}, "
          f"{b10['ci95'][1]:.3f}]$) while {pct}\\% of individual splits exceed\n"
          f"it,"),
+        # --- Sec. VIII, the deployment recommendation ----------------------
+        ("VIII deployment across-split means",
+         f"across 25 splits it stays lower on average ({s['fixed_fmr']['mean']:.3f} "
+         f"vs.\\\n{b10['mean']:.3f})"),
+        ("VIII fixed-rule range",
+         f"one draw of a quantity that ranged from "
+         f"{s['fixed_fmr']['min']:.3f} to\n{s['fixed_fmr']['max']:.3f} across "
+         f"our {n} splits"),
     ]
 
 

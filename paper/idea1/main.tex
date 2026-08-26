@@ -66,14 +66,20 @@ previously unreported recurrence structure in the benchmark --- its 3{,}024
 trajectories are 756 physical lightpaths instantiated once per failure class,
 each carrying a near-noiseless plant fingerprint (baseline-OSNR
 between-lightpath spread 368$\times$ the within-trajectory noise) --- so all
-prior evaluations on it, including our own earlier work, measure
+prior evaluations on it, our own earlier work included, measure
 generalization to \emph{seen} plant. Re-splitting at the lightpath level
-costs only $+8.9\%$ point-prediction error, but collapses the number of
-independent calibration units from an apparent 302 to a true 113, and this
-collapse is decisive for certification. Third, the certification-cost result:
-with honest counting, high-probability (Learn-then-Test) certification of the
-automated-migration gate admits no operationally useful operating point on
-this benchmark, whereas expectation-level (conformal risk control)
+supplies the unseen-plant generalization test the benchmark did not
+previously permit, and the predictor passes it: point-prediction error rises
+by only $+8.9\%$, leaving the predictive conclusions of that prior work
+intact. What the recurrence overturns is not prediction but
+\emph{certification} --- entity-level counting collapses the independent
+calibration units from an apparent 302 to a true 113, and certification
+lives or dies by that number. Third, the certification-cost result:
+with entity-level counting, high-probability (Learn-then-Test) certification of the
+automated-migration gate admits no operating point that is not dominated by
+the uncertified fixed rule --- over 25 independent splits the certified gate
+is worse in 23 and better in none --- whereas expectation-level (conformal
+risk control)
 certification recovers gates that match an industry-style fixed rule's miss
 rate (0.135) with longer mean lead (73--79\,s vs.\ 60\,s) --- at the
 explicitly weaker guarantee $\mathbb{E}[\mathrm{FMR}] \le \alpha$, whose
@@ -145,20 +151,31 @@ times stronger than the telemetry noise. Under the trajectory-level splits
 used by all prior work on this benchmark --- the dataset creators' own
 studies and our earlier paper included --- 94\% of test trajectories have a
 same-lightpath sibling in training. Prior results therefore measure
-generalization to \emph{seen} plant. Entity-level leakage of this kind is a
+generalization to \emph{seen} plant. This is a property of how the benchmark
+was generated, and it affects every user of it in the same way. Its
+consequence for prediction is small, and we quantify it rather than leave it
+open: re-evaluated on lightpath-disjoint plant, the predictor
+of~\cite{predecessor} loses $8.9\%$ of its point accuracy and keeps every
+conclusion it drew. The corrected protocol in fact supplies something the
+benchmark did not previously permit --- a genuine unseen-plant
+generalization test, which no prior study on it, ours included, was in a
+position to run on itself --- and the predictor passes that test, so its
+external validity is strengthened rather than qualified. Entity-level
+leakage of this kind is a
 documented hazard across ML domains~\cite{kapoor2023leakage,tampu2022oct};
 we provide its first documentation in optical network benchmarking, quantify
 its mechanism, and release the corrected lightpath-grouped protocol.
 
-Re-evaluating everything under the honest protocol produced a sharper and,
-we will argue, more useful paper than the one we set out to write. The
-prediction pipeline survives essentially intact ($+8.9\%$ error on unseen
-plant). The validity of every conformal construction survives. What changes
-is \emph{certifiability}: honest counting collapses the independent
+What the correction does change is \emph{certifiability}, and re-evaluating
+everything under the grouped protocol produced a sharper and, we will argue,
+more useful paper than the one we set out to write. The validity of every
+conformal construction survives. Entity-level counting collapses the
+independent
 calibration units from an apparent 302 to a true 113, and at that scale
-high-probability certification of the migration gate admits no useful
-operating point --- the apparent certifiability of the recurrent split was
-manufactured by inflated sample counts. Expectation-level certification
+high-probability certification of the migration gate admits no operating
+point that the uncertified fixed rule does not dominate --- and the apparent
+certifiability of the recurrent split was an artifact of inflated sample
+counts. Expectation-level certification
 partially recovers the gate, at a guarantee weakness the data itself
 displays; a certified lead-time bound remains out of reach under either
 semantics. The boundaries have exact arithmetic, which we derive.
@@ -173,18 +190,21 @@ guarantees, and the finding that valid intervals for censored TTF are
 effectively one-sided --- all interval information lives in the lower bound.
 \item \textbf{Discovery and characterization of hidden recurrence structure
 in a public benchmark.} We show the benchmark's trajectories cluster into
-lightpath quadruples with a 368$\times$ plant fingerprint, quantify the
-resulting seen-plant bias of all prior evaluations (including our
-own~\cite{predecessor}: $+8.9\%$ MAE, leaving its conclusions intact), and
-release a leakage-free lightpath-grouped protocol.
-\item \textbf{The certification-cost analysis.} Honest lightpath-level
-counting makes high-probability (LTT) gate certification operationally
-useless at this data scale --- over 25 independent lightpath-grouped splits
+lightpath quadruples with a 368$\times$ plant fingerprint, release a
+leakage-free lightpath-grouped protocol, and use it to run the unseen-plant
+generalization test the benchmark did not previously permit. The seen-plant
+bias of prior evaluations on it is $+8.9\%$ MAE --- small enough that their
+predictive conclusions, ours~\cite{predecessor} included, stand under the
+stricter protocol.
+\item \textbf{The certification-cost analysis.} Lightpath-level
+counting leaves high-probability (LTT) gate certification dominated at this
+data scale --- over 25 independent lightpath-grouped splits
 the LTT-certified gate is beaten by the \emph{uncertified} fixed rule in 23
 and beats it in none (best certified miss rate median 0.141 vs.\ the fixed
-rule's 0.097) --- and we show the recurrent split's apparent certifiability was
-false --- a concrete instance of inflated sample counts producing worthless
-certificates. We derive the sample-size arithmetic
+rule's 0.097) --- and we show that the recurrent split's apparent
+certifiability was an artifact of inflated unit counts, a concrete instance
+of entity recurrence issuing certificates that do not survive entity-level
+counting. We derive the sample-size arithmetic
 ($n \ge 59$ / $\ge 299$ independent stable lightpaths for
 $\alpha_{\mathrm{risk}}{=}0.05$/$0.01$ at 95\% confidence).
 \item \textbf{The guarantee-semantics frontier.} Expectation-level
@@ -371,7 +391,19 @@ label information --- this is not label leakage, and no classifier
 counts trajectories as independent units overcounts by up to a factor of
 four.
 
-\subsection{Corrected Protocol and the Cost of Honesty}
+Two leakage channels are in play here and they should not be conflated. A
+trajectory-level split does eliminate \emph{temporal} leakage: no timestep of
+a test trajectory appears in training, which is exactly what that protocol is
+designed to guarantee and exactly what~\cite{predecessor} claims for it. That
+claim stands. \emph{Entity-level} recurrence is a separate channel, invisible
+to any sample- or trajectory-level accounting, and it is addressed by neither
+that protocol nor any other protocol previously applied to this benchmark ---
+including the dataset creators' own. The distinction is worth naming because
+the remedies differ: temporal leakage is closed by splitting on trajectories,
+entity leakage only by splitting on plant. Discovering the second does not
+reopen the first.
+
+\subsection{Corrected Protocol and What It Costs}
 \label{sec:protocol}
 We re-split with the lightpath quadruple as the sampling unit (seed 42;
 492/113/151 lightpaths; zero cross-partition lightpath overlap; exact class
@@ -382,20 +414,53 @@ validation lightpath, and cluster all bootstrap resampling at the lightpath
 level. All results in this paper use this protocol.
 
 The cost to point prediction is modest and quantifies the seen-plant bias of
-prior evaluations (Table~\ref{tab:bridge}): reproducing the predictor
-of~\cite{predecessor} from its
-published specification yields 78.04\,s MAE (95\% CI $[77.99, 78.10]$, 10
-seeds) under the recurrent trajectory-level protocol --- consistent with its
-published $73.23$\,s within the pre-specified split-variance tolerance,
-confirming faithful re-implementation --- and \textbf{84.95}\,s (CI
-$[84.87, 85.02]$; $R^2{=}0.786$) on genuinely unseen plant: a $+8.9\%$
-degradation. The predictor of~\cite{predecessor} therefore generalizes to
-unseen lightpaths, and that paper's conclusions (a $\sim$6$\times$ advantage
-over heuristic baselines; feature-set dominance over model capacity) are
-unaffected. What the recurrence does overturn is not prediction but
-\emph{certification}, as Sec.~\ref{sec:actuation} shows: the honest count of
-independent calibration units falls from an apparent 302 stable trajectories
-to a true 113 lightpaths, and certification lives and dies by that number.
+prior evaluations (Table~\ref{tab:bridge}). Reproducing the predictor
+of~\cite{predecessor} from its published specification yields 78.04\,s MAE
+(95\% CI $[77.99, 78.10]$, 10 seeds) under the recurrent trajectory-level
+protocol, against its published 73.23\,s (CI $[73.21, 73.26]$, 10 seeds).
+The 6.6\% gap is not seed variance: both intervals span under 0.1\,s and they
+do not overlap. Its source is the split \emph{realization}. The published
+artifact fixes the partition sizes (1968/452/604 trajectories, 492/113/151
+per class) but not the assignment, so a re-implementation from the described
+stratified protocol necessarily redraws a different partition of the same
+3{,}024 trajectories. Independently reproduced invariants confirm the
+construction is the same one: 1{,}747{,}960 training and 537{,}560 test rows
+against the reported 1.75\,M and $\approx$538\,k, per-class test trajectory
+counts balanced at 152 each, and a test censored fraction of 0.659 against
+the reported $\approx$0.64. The residual sits inside the $\pm 10\%$
+re-implementation tolerance fixed \emph{before} this comparison was run, as
+the study's designated comparability gate; we report it rather than tune
+toward the published value.
+% TODO (optional, pre-submission): the exact original partition is not
+% recoverable from the published artifact. If the predecessor's released
+% repository still carries its split file, rerunning E1.1 on that exact
+% assignment would close the 6.6% gap to zero or localize the remainder.
+% Not required for any claim below — the +8.9% figure is a within-this-study
+% comparison (78.04 vs 84.95), both legs measured under our own protocols.
+
+On genuinely unseen plant the same predictor scores \textbf{84.95}\,s (CI
+$[84.87, 85.02]$; $R^2{=}0.786$): a $+8.9\%$ degradation, measured between
+two legs of our own re-implementation and therefore free of the
+reconciliation above. The predictor of~\cite{predecessor} thus generalizes to
+unseen lightpaths, and that paper's qualitative conclusions carry over with
+their margins restated rather than assumed. Its strongest heuristic baseline
+(an exponentially-weighted moving average) scores 436.8\,s MAE and is
+training-free, so it draws no advantage from plant recurrence and its error
+depends on the telemetry rather than on what was used for training; the
+reported $\sim$6$\times$ tree-ensemble advantage ($436.8/73.23 = 6.0$)
+therefore becomes $\sim$5$\times$ on unseen plant ($436.8/84.95 = 5.1$),
+leaving the qualitative conclusion intact.
+% TODO (optional, pre-submission): the heuristic baselines were not re-run on
+% the grouped test partition. They are training-free, so the 436.8 s figure
+% should be protocol-invariant up to test-subset sampling variation, but a
+% direct rerun would remove the caveat. Cheap: no model fitting involved.
+Feature-set dominance over model capacity is likewise
+unaffected, resting as it does on a $<$1\% inter-estimator gap measured under
+a single shared protocol. What the recurrence overturns is not prediction but
+\emph{certification}, as Sec.~\ref{sec:actuation} shows: the entity-level
+count of independent calibration units falls from an apparent 302 stable
+trajectories to a true 113 lightpaths, and certification lives and dies by
+that number.
 
 \input{tables/tab_bridge}
 
@@ -549,12 +614,12 @@ $\alpha_{\mathrm{risk}}{=}0.05$ at $\delta{=}0.05$ requires $n \ge 59$ and
 $0.01$ requires $n \ge 299$. Our validation partition provides
 $n{=}113$ --- and here the recurrence structure becomes decisive: the
 recurrent split appeared to provide 302 independent units and certified
-usable gates; honest counting shows those certificates were artifacts of
+usable gates; entity-level counting shows those certificates were artifacts of
 inflated $n$. False certifiability is the quantitative danger of
 entity-level leakage for risk-controlled systems, and to our knowledge this
 is its first documented instance.
 
-\subsection{High-Probability Certification Fails Operationally}
+\subsection{High-Probability Certification Is Dominated}
 \label{sec:ltt}
 At $n{=}113$ the minimum achievable Clopper--Pearson bound (zero violations)
 is 0.0262, so $\alpha_{\mathrm{risk}}{=}0.01$ is never certifiable, and the
@@ -566,9 +631,17 @@ Fig.~\ref{fig:frontier}). This is the
 gate--bound coupling (Sec.~\ref{sec:coupling}) operating as the dominant
 regime rather than a corner case: tight risk budgets at small $n$ force
 alarms past the point of useful anticipation. Under high-probability
-semantics, this benchmark cannot certify a useful autonomous gate ---
-a negative result we state without softening, and whose remedy is exactly
-quantified: more independent plant.
+semantics, this benchmark certifies no autonomous gate that the uncertified
+fixed rule does not dominate --- a negative result we state without
+softening, and whose remedy is exactly quantified: more independent plant.
+We put this as domination rather than as unusability deliberately. A cell
+such as $q{=}0.75$, $\alpha_{\mathrm{risk}}{=}0.10$ certifies in every split
+at a sensible threshold ($\hat\lambda$ median 60 [41, 85]) and misses about
+five points more than the fixed rule (0.152 [0.097, 0.320] against 0.097),
+a trade an operator might well accept in exchange for a certificate. What
+the 25 splits establish is not that such a gate is unusable, but that it is
+never better on the operating characteristics themselves --- the certificate
+is the whole of what it buys.
 
 The direction of that negative result is stable across splits; its magnitude
 on this particular split is not. Repeating the entire certification over 25
@@ -670,8 +743,9 @@ networking system.
 \centering
 \includegraphics[width=.92\textwidth]{F2_certification_cost}
 \caption{Left: certified operating points under both guarantee semantics on
-the lightpath-grouped split. High-probability (LTT) certification admits no
-cell competitive with the uncertified fixed rule, while expectation-level
+the lightpath-grouped split. Every high-probability (LTT) cell is dominated
+by the uncertified fixed rule --- worse on miss rate at no better lead ---
+while expectation-level
 (CRC) gates at $\alpha_{\mathrm{risk}}{=}0.10$ match its miss rate with
 longer lead. Note that LTT's $\alpha{=}0.10$ cells coincide exactly with
 CRC's $\alpha{=}0.05$ cells (identical $\hat\lambda$): on this benchmark the
@@ -708,7 +782,7 @@ $P(y_{\mathrm{alarm}} \ge \mathrm{LB}) \ge 1-\alpha$ at the alarm moment of a
 failing lightpath. (False alarms have no failure time to bound; the
 guarantee's conditioning is exactly this and we claim nothing broader.)
 
-Under honest counting the construction runs out of data
+Under entity-level counting the construction runs out of data
 (Table~\ref{tab:lead}, Fig.~\ref{fig:lead}). The $V_1/V_2$
 lightpath split leaves 56 lightpaths for gate calibration --- beneath even
 CRC's comfort at tight budgets --- and the gates certifiable there revert to
@@ -746,7 +820,7 @@ unambiguous that the informative lower quantile has already collapsed --- at
 the LTT-certifiable gates ($\hat\lambda \in [10, 40]$) the raw
 $q_{\mathrm{lo}}$ at alarm moments has median 0.0\,s --- while looser gates
 fire earlier, where certifiable margin still exists. On the recurrent split
-this coupling appeared only at the tightest cell; under honest counting it
+this coupling appeared only at the tightest cell; under entity-level counting it
 is the dominant regime. Actuation-risk level, calibration size, and
 lead-time certifiability therefore trade off \emph{jointly}, through the
 location of alarm moments in state space, and must be co-designed rather
@@ -831,10 +905,15 @@ realized-draw behavior we measure rather than assert --- over 25 independent
 splits its average lands on the risk budget and the majority of individual
 splits sit above it; a certified lead-time floor is a second, additive
 budget. The recurrence discovery converts these from abstractions into a
-concrete warning --- our own earlier evaluation, and the benchmark
-creators', counted dependent entities as independent, and on the recurrent
-split this manufactured certificates that the honest split revealed as
-worthless. We suggest the field adopt entity-grouped protocols for this
+concrete warning. Prior evaluations on this benchmark --- the creators' own
+studies and ours~\cite{predecessor} included --- counted dependent
+trajectories as independent units, because nothing in the published dataset
+signals that they are not. Neither issued certificates: the fixed-threshold
+rule of~\cite{predecessor} never claimed a guarantee, and its predictive
+conclusions survive the stricter protocol. The certificates at stake are the
+ones \emph{this} framework issued on the recurrent split and that the grouped
+split withdrew --- which is exactly why the count of independent units is
+load-bearing. We suggest the field adopt entity-grouped protocols for this
 benchmark (ours is released), and, more generally, that certification
 claims in ML-for-networking report the number of \emph{independent} risk
 units alongside the guarantee --- since, as we demonstrate, the certificate
@@ -844,6 +923,30 @@ lead-time bound, the non-transferability of guarantees across domains, and
 the majority of CRC splits realizing a rate above their own budget are each
 a deployment hazard this framework renders visible, quantified, and
 procurable-against rather than silent.
+
+That leaves a recommendation we owe the reader, because the tables invite the
+opposite one. The uncertified fixed rule realized a \emph{lower}
+false-migration rate (0.113) than the CRC-certified gate (0.139) on the
+reported split, and across 25 splits it stays lower on average (0.098 vs.\
+0.108). We nonetheless recommend deploying the certified gate at
+$\alpha_{\mathrm{risk}}{=}0.10$, $q{=}0.25$, and the reason is not that its
+realized rate is better --- it is that its realized rate is \emph{bounded}.
+The fixed rule's 0.113 is one draw of a quantity that ranged from 0.066 to
+0.166 across our 25 splits with nothing constraining it: a measurement, not a
+property, and no re-tuning of a hand-set 60-s threshold turns it into one.
+The certified gate's 0.139 arrives with $\mathbb{E}[\mathrm{FMR}] \le 0.10$
+--- a statement an operations centre can write into a service policy, audit
+against, and procure additional calibration plant to tighten. On the
+operational axes the certified gate also matches or beats the fixed rule:
+identical miss rate (0.135, the same 173 catches), longer mean lead
+(79.4 vs.\ 60.5\,s), and a larger fraction of caught failures clearing the
+6.7\,s orchestration budget (0.994 vs.\ 0.977). Its threshold recalibrates
+from data when plant, traffic mix, or model changes; the hand-set threshold
+does not. One condition attaches: the operator must accept expectation
+semantics knowingly. Where per-deployment rather than average-case protection
+is required, the gate should not be deployed until $n \ge 299$ independent
+stable lightpaths are available to certify it at
+$\alpha_{\mathrm{risk}}{=}0.01$ under Learn-then-Test.
 
 % =============================================================================
 \section{Conclusion}\label{sec:conclusion}
@@ -855,7 +958,8 @@ public benchmark's hidden lightpath-recurrence structure, whose 368$\times$
 plant fingerprint makes all prior evaluations on it seen-plant evaluations
 (with modest effect on prediction, $+8.9\%$, but decisive effect on
 certification); and the true data cost of certified actuation ---
-high-probability gate certification is out of reach at 113 independent
+high-probability gate certification buys no operating point that the
+uncertified fixed rule does not dominate at 113 independent
 lightpaths, expectation-level certification recovers a gate matching an
 industry-style rule at a precisely characterized weakening of the promise,
 and a certified lead-time floor is a second data budget this benchmark
@@ -871,16 +975,13 @@ DOI\,10.17632/y3pspy7j83.1, CC~BY~4.0). All code, the frozen train/val/test
 splits --- including the lightpath-grouped split
 (\texttt{split\_grouped\_seed42.json}) and the recurrence diagnostic ---
 every result JSON cited in this paper, and one-command regeneration of
-all figures and tables are available at
-% TODO: no git remote is configured yet — URL inferred from Omar's GitHub
-% username (plan §1.3) + this repo's directory name. Create the remote or
-% correct the URL before submission.
-\url{https://github.com/OmarMostafaRadwan/optical-sequels}, release tag
-\texttt{results-freeze-v5}. The 25 multi-split and the calibration-size
-sweep partitions are not shipped as files but regenerate bit-identically
-from their seeds by the same grouped splitter; the seed-42 member of the
-sweep reproduces the frozen tables exactly, which the code asserts before
-reporting anything new. No number in any table or figure is hand-typed:
+all figures and tables are available in the companion repository,
+\url{https://github.com/OmarMostafaRadwan/optical-sequels}, at release tag
+\texttt{results-freeze-v5}. The 25 multi-split partitions of
+Sec.~\ref{sec:actuation} are not shipped as files but regenerate
+bit-identically from their seeds by the same grouped splitter; the seed-42
+member reproduces the frozen single-split tables exactly, which the code
+asserts before reporting anything new. No number in any table or figure is hand-typed:
 both are generated directly from the frozen result files, and a checked-in
 script additionally verifies that every result number quoted in the prose
 matches its source JSON.

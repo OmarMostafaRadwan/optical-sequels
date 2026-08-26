@@ -356,6 +356,8 @@ def f2():
     ax1.set_xlim(0.05, 1.0); ax1.set_ylim(0, 115)
     ax1.grid(alpha=0.3, lw=0.5)
     ax1.set_title("certified gates: two guarantee semantics", fontsize=8.5)
+    # (caption in main.tex states the LTT result as domination, not as
+    #  unusability — see the pre-submission edit-2 sweep, 2026-08-25)
     # ---- right: the recurrence fingerprint --------------------------------
     # no-failure/ECL/EDFA siblings coincide to <= 0.04 dB, so their points
     # overlay into one curve — that IS the finding; annotate it rather than

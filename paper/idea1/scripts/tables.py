@@ -85,7 +85,9 @@ def tab_frontier():
         q, ar = r["gate_q"], r["alpha_risk"]
         m = mcell(ms, q, ar, "ltt")
         seed = (f"{m['frac_seeds_certifiable']:.2f} & "
-                f"{medrange(m['lambda'], 0)} & {medrange(m['miss_rate'])}")
+                f"{medrange(m['lambda'], 0)} & {medrange(m['miss_rate'])} & "
+                f"{medrange(m['lead_mean'], 1)} & "
+                f"{medrange(m['frac_lead_gt_budget'])}")
         if not r.get("certifiable"):
             rows.append(f"{q:.2f} & {ar:.2f} & no & --- & --- & --- & --- & "
                         f"--- & --- & --- & {seed} \\\\")
@@ -109,12 +111,21 @@ def tab_frontier():
         "the empirical FMR is the matching lightpath-level rate. "
         "Fixed 60-s reference rule (uncertified): miss rate "
         f"{fr['miss_rate']:.4f}, mean lead {fr['lead_mean']:.1f}\\,s. "
-        "The last three columns repeat the entire certification over "
+        "The last five columns repeat the entire certification over "
         f"{ms['n_splits']} independent lightpath-grouped splits (E1.15, seeds "
         f"{ms['split_seeds'][0]}--{ms['split_seeds'][-1]}, identical "
         "protocol): the fraction of splits in which the cell certifies at all, "
-        "and the median [5th, 95th percentile] of $\\hat\\lambda$ and of the "
-        "test miss rate over the splits that do. The domination is the stable "
+        "and the median [5th, 95th percentile] of $\\hat\\lambda$, of the "
+        "test miss rate, of the mean lead time, and of the fraction of caught "
+        "failures clearing the 6.7\\,s orchestration budget, over the splits "
+        "that do. The seed-42 operating characteristics at left can therefore "
+        "be read against their own across-split distributions; for reference "
+        "the fixed rule's across-split mean lead is "
+        f"{st['fixed_lead']['median']:.1f}\\,s [{st['fixed_lead']['p5']:.1f}, "
+        f"{st['fixed_lead']['p95']:.1f}] at frac $>6.7$\\,s "
+        f"{st['fixed_frac_budget']['median']:.3f} "
+        f"[{st['fixed_frac_budget']['p5']:.3f}, "
+        f"{st['fixed_frac_budget']['p95']:.3f}]. The domination is the stable "
         f"finding, not its size: the LTT-certified gate is worse than the "
         f"fixed rule in {pv['n_a_gt_b']} of {pv['n']} splits and better in "
         f"{pv['n_b_gt_a']} (paired gap "
@@ -129,15 +140,16 @@ def tab_frontier():
         "splits: at $n=113$ that cell is arithmetically out of reach, not "
         "unlucky.}\n"
         "\\label{tab:frontier}\n"
-        "\\setlength{\\tabcolsep}{3pt}\\footnotesize\n"
-        "\\begin{tabular}{ccccccccccccc}\n\\toprule\n"
+        "\\setlength{\\tabcolsep}{2pt}\\scriptsize\n"
+        "\\begin{tabular}{ccccccccccccccc}\n\\toprule\n"
         "& & \\multicolumn{8}{c}{lightpath-grouped split, seed 42} & "
-        f"\\multicolumn{{3}}{{c}}{{across {ms['n_splits']} splits}} \\\\\n"
-        "\\cmidrule(lr){3-10}\\cmidrule(lr){11-13}\n"
+        f"\\multicolumn{{5}}{{c}}{{across {ms['n_splits']} splits}} \\\\\n"
+        "\\cmidrule(lr){3-10}\\cmidrule(lr){11-15}\n"
         "$q$ & $\\alpha_{\\mathrm{risk}}$ & cert.? & $\\hat\\lambda$ & "
         "cert.\\ bound & emp.\\ FMR & miss & $n_{\\mathrm{caught}}$ & "
         "$\\overline{\\mathrm{lead}}$ (s) & frac $>6.7$\\,s & "
-        "cert.\\ frac & $\\hat\\lambda$ & miss \\\\\n\\midrule\n"
+        "cert.\\ frac & $\\hat\\lambda$ & miss & "
+        "$\\overline{\\mathrm{lead}}$ (s) & frac $>6.7$\\,s \\\\\n\\midrule\n"
         + "\n".join(rows) +
         "\n\\bottomrule\n\\end{tabular}\n\\end{table*}\n")
     write("tab_frontier.tex",
@@ -310,6 +322,7 @@ def tab_censoring():
 def tab_crc():
     e, ms = load("e1.14"), load("e1.15")
     qb = ms["question_b_crc_expectation"]
+    st = e1_15_stats(ms)
     rows = []
     for r in e["rows"]:
         if not (r.get("certifiable") and r["alpha_risk"] == 0.10):
@@ -318,14 +331,16 @@ def tab_crc():
         m = mcell(ms, q, 0.10, "crc")
         b = qb["per_q"][str(q)]
         rows.append(
-            f"CRC, $q={q:.2f}$ & {r['lambda']:.0f} & "
-            f"$\\mathbb{{E}}[\\mathrm{{FMR}}] \\le 0.10$ & "
+            f"CRC $q{{=}}{q:.2f}$ & {r['lambda']:.0f} & "
+            f"$\\mathbb{{E}}\\!\\le\\!0.10$ & "
             f"{f(r['false_migration_rate_lightpath'],3)} & "
             f"{f(r['miss_rate'],3)} & {r['n_caught']} & "
             f"{r['lead_mean']:.1f} & {f(r['frac_lead_gt_budget'],3)} & "
             f"{m['frac_seeds_certifiable']:.2f} & "
             f"{meanci(b['mean'], b['ci95'])} & "
-            f"{medrange(m['miss_rate'])} \\\\")
+            f"{medrange(m['miss_rate'])} & "
+            f"{meanci(st['crc_lead_a010_per_q'][str(q)]['mean'], st['crc_lead_a010_per_q'][str(q)]['ci95'], 1)} & "
+            f"{meanci(st['crc_frac_budget_a010_per_q'][str(q)]['mean'], st['crc_frac_budget_a010_per_q'][str(q)]['ci95'])} \\\\")
     fr = e["fixed_rule_reference"]
     e17 = load("e1.7")["fixed_60s_point_rule_test"]
     fx = ms["fixed_rule_across_seeds"]
@@ -338,8 +353,9 @@ def tab_crc():
                 f"{fr['lead_mean']:.1f} & "
                 f"{f(e17['frac_lead_gt_budget'],3)} & --- & "
                 f"{meanci(fx['false_migration_rate_lightpath']['mean'], fxci)} & "
-                f"{medrange(fx['miss_rate'])} \\\\")
-    st = e1_15_stats(ms)
+                f"{medrange(fx['miss_rate'])} & "
+                f"{meanci(st['fixed_lead']['mean'], st['fixed_lead']['ci95'], 1)} & "
+                f"{meanci(st['fixed_frac_budget']['mean'], st['fixed_frac_budget']['ci95'])} \\\\")
     b10, b05 = st["crc_fmr_a010_by_split"], st["crc_fmr_a005_by_split"]
     body = (
         "\\begin{table*}[!t]\n\\centering\n"
@@ -352,10 +368,14 @@ def tab_crc():
         "CRC guarantee holds in expectation over calibration+test draws, "
         "and this single draw realizes 0.139 at the 0.10 budget "
         "(95\\% sampling interval $\\approx[0.08, 0.20]$ at "
-        "$n_{\\mathrm{test}}=151$ lightpaths). The last three columns repeat "
+        "$n_{\\mathrm{test}}=151$ lightpaths). The last five columns repeat "
         f"the certification over {ms['n_splits']} independent "
         f"lightpath-grouped splits (E1.15, seeds {ms['split_seeds'][0]}--"
-        f"{ms['split_seeds'][-1]}); the realized-FMR column there is the "
+        f"{ms['split_seeds'][-1]}), the fixed-rule row included, so every "
+        "seed-42 figure at left can be read against its own across-split "
+        "distribution; realized FMR, mean lead and frac $>6.7$\\,s are "
+        "reported there as the mean [95\\% CI] over splits and miss as the "
+        "median [5th, 95th percentile]. The realized-FMR column there is the "
         "\\emph{mean} over splits per gate, i.e.\\ the Monte-Carlo estimate of "
         "the very quantity CRC certifies. Averaging the three gates within "
         "each split first (they share a split, a model and a test partition), "
@@ -373,14 +393,15 @@ def tab_crc():
         f"{b05['n']} splits above it. Expectation-level certification does "
         "exactly what it promises and nothing more.}\n"
         "\\label{tab:crc}\n"
-        "\\setlength{\\tabcolsep}{2.4pt}\\footnotesize\n"
-        "\\begin{tabular}{lcccccccccc}\n\\toprule\n"
+        "\\setlength{\\tabcolsep}{1.6pt}\\scriptsize\n"
+        "\\begin{tabular}{lcccccccccccc}\n\\toprule\n"
         "& & & \\multicolumn{5}{c}{split seed 42} & "
-        f"\\multicolumn{{3}}{{c}}{{across {ms['n_splits']} splits}} \\\\\n"
-        "\\cmidrule(lr){4-8}\\cmidrule(lr){9-11}\n"
-        "gate & $\\hat\\lambda$ & certificate & realized FMR (test) & miss & "
+        f"\\multicolumn{{5}}{{c}}{{across {ms['n_splits']} splits}} \\\\\n"
+        "\\cmidrule(lr){4-8}\\cmidrule(lr){9-13}\n"
+        "gate & $\\hat\\lambda$ & cert. & realized FMR & miss & "
         "$n_{\\mathrm{caught}}$ & $\\overline{\\mathrm{lead}}$ (s) & "
-        "frac $>6.7$\\,s & cert.\\ frac & realized FMR (mean) & miss \\\\\n"
+        "frac $>6.7$ & cert.\\ frac & realized FMR & miss & "
+        "$\\overline{\\mathrm{lead}}$ (s) & frac $>6.7$ \\\\\n"
         "\\midrule\n"
         + "\n".join(rows) +
         "\n\\bottomrule\n\\end{tabular}\n\\end{table*}\n")
