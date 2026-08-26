@@ -1,7 +1,7 @@
 # optical-sequels — Idea 1: Conformal TTF Prediction (Q1 sequel programme)
 
 Sequel to *Proactive Soft-Failure Prediction in Optical Transport Networks...*
-(Sci Rep s41598-026-52186-3). Read `Q1_SEQUEL_MASTER_PLAN.md` (§3) for the full
+(Sci Rep s41598-026-52186-3). Read `Q1_SEQUEL_MASTER_PLAN.md` (§3, kept local and not published here) for the full
 research plan and `HANDOFF_STATE.md` for current status.
 
 ## Quick start

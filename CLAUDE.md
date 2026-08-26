@@ -1,6 +1,7 @@
 # CLAUDE.md — standing instructions for Claude Code in this repo
 
-1. Read `Q1_SEQUEL_MASTER_PLAN.md` before any task. This repo executes **Idea 1**
+1. Read `Q1_SEQUEL_MASTER_PLAN.md` before any task (local-only; deliberately
+   not published in this repository). This repo executes **Idea 1**
    (conformal time-to-failure prediction, plan §3).
 2. Follow the frozen conventions in plan §2.2 (seed=42 splits, thresholds
    15/18 dB, τ=900, persistence=3, multi-seed CIs). Never change them.

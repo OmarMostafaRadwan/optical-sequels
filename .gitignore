@@ -31,3 +31,7 @@ paper/idea1_overleaf.zip
 
 # predecessor's published PDF (cited by DOI in refs.bib; no need to redistribute)
 paper_iac_aff.pdf
+
+# private research roadmap for the sequel programme (Ideas 2-4) — local only,
+# deliberately kept out of the public repository
+Q1_SEQUEL_MASTER_PLAN.md
