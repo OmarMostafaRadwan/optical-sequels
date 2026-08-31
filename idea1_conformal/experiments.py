@@ -1322,6 +1322,105 @@ def e1_14(env, seeds, alpha):
     save("e1.14", payload, env["is_real"])
 
 
+def e1_17(env, seeds, alpha):
+    """Within-trajectory score aggregation sweep (reviewer request, 2026-08-26).
+
+    Sec. V-A calibrates with ONE score per calibration trajectory, taken as the
+    MAX over its timesteps. That is the crudest valid aggregation: it guarantees
+    coverage at EVERY timestep of a covered trajectory, and it is the source of
+    the over-coverage reported throughout. The paper asserted that milder
+    aggregations would tighten intervals at the cost of a weaker within-
+    trajectory guarantee; this experiment measures that trade-off instead of
+    asserting it.
+
+    Aggregating at level q changes what is guaranteed, not whether the method is
+    valid. With max, the conformal statement is
+        P(every timestep of a test trajectory is covered) >= 1 - alpha.
+    With the per-trajectory q-quantile it becomes
+        P(at least a fraction q of a test trajectory's timesteps covered)
+            >= 1 - alpha,
+    so each row is reported against its OWN matched guarantee as well as against
+    the common marginal (per-timestep) coverage, which is what makes the widths
+    comparable. Identical protocol to E1.4 otherwise: same CQR learner, same
+    one-trajectory-per-calibration-lightpath draw, same clipping to [0, tau],
+    same seeds. The aggregation is a calibration-time choice, so a single fit
+    per seed serves every row — nothing about the model changes.
+    """
+    Xtr, ytr = Xy(env["train"])
+    Xte, yte = Xy(env["test"])
+    tau = env["tau"]
+    cal = _cal_draw(env["val"])
+    Xcal, ycal = Xy(cal)
+    tcal = cal["trajectory_id"].to_numpy()
+    tte = env["test"]["trajectory_id"].to_numpy()
+
+    # group indices once; the per-trajectory reductions below are then cheap
+    cal_idx = [np.flatnonzero(tcal == t) for t in np.unique(tcal)]
+    _, inv_te = np.unique(tte, return_inverse=True)
+    n_per_te = np.bincount(inv_te)
+
+    AGGS = [("max", None), ("q0.95", 0.95), ("q0.90", 0.90),
+            ("q0.75", 0.75), ("median", 0.50)]
+    acc = {name: {"cov_marginal": [], "cov_all_timestep": [],
+                  "cov_matched": [], "width": [], "qhat": []}
+           for name, _ in AGGS}
+
+    for s in seeds:
+        cqr = CQR(alpha=alpha, seed=s, **CQR_KW).fit(Xtr, ytr)
+        yc = np.asarray(ycal, float)
+        sc = np.maximum(cqr.lo_m.predict(Xcal) - yc,
+                        yc - cqr.hi_m.predict(Xcal))
+        lo_raw = cqr.lo_m.predict(Xte)
+        hi_raw = cqr.hi_m.predict(Xte)
+        for name, qq in AGGS:
+            if qq is None:
+                per_traj = np.array([sc[ix].max() for ix in cal_idx])
+            else:
+                per_traj = np.array([np.quantile(sc[ix], qq) for ix in cal_idx])
+            qhat = _conformal_quantile(per_traj, alpha)
+            lo = np.clip(lo_raw - qhat, 0, tau)
+            hi = np.clip(hi_raw + qhat, 0, tau)
+            inside = (yte >= lo) & (yte <= hi)
+            # fraction of each test trajectory's timesteps that are covered
+            frac = np.bincount(inv_te, weights=inside.astype(float)) / n_per_te
+            target = 1.0 if qq is None else qq
+            a = acc[name]
+            a["cov_marginal"].append(float(inside.mean()))
+            a["cov_all_timestep"].append(float((frac >= 1.0).mean()))
+            a["cov_matched"].append(float((frac >= target - 1e-12).mean()))
+            a["width"].append(float((hi - lo).mean()))
+            a["qhat"].append(float(qhat))
+
+    rows = []
+    for name, qq in AGGS:
+        a = acc[name]
+        rows.append({
+            "aggregation": name,
+            "guarantee_target_frac_of_timesteps": 1.0 if qq is None else qq,
+            "guarantee": ("P(every timestep covered) >= 1-alpha" if qq is None
+                          else f"P(>= {qq:.0%} of timesteps covered) >= 1-alpha"),
+            "qhat_mean": float(np.mean(a["qhat"])),
+            "coverage_marginal_mean_ci": list(M.ci95(a["cov_marginal"])),
+            "coverage_all_timestep_mean_ci": list(M.ci95(a["cov_all_timestep"])),
+            "coverage_matched_guarantee_mean_ci": list(M.ci95(a["cov_matched"])),
+            "width_clipped_mean_ci": list(M.ci95(a["width"])),
+        })
+    save("e1.17", {
+        "alpha": alpha,
+        "question": "what does the conservative max-score within-trajectory "
+                    "aggregation cost in interval width, and what weaker "
+                    "guarantee do milder aggregations buy it back with?",
+        "protocol": "identical to E1.4 (CQR, one trajectory per calibration "
+                    "lightpath, clipped to [0, tau], same seeds); only the "
+                    "within-trajectory score aggregation varies, which is a "
+                    "calibration-time choice, so one fit per seed serves all "
+                    "rows",
+        "n_cal_trajectories": len(cal_idx),
+        "n_seeds": len(seeds),
+        "rows": rows,
+    }, env["is_real"])
+
+
 # --------------------------- Stage B (paper-final-v5) ------------------------
 def _stageb_helpers():
     """Private helpers handed to idea1_conformal._stageb so that module can
@@ -1368,6 +1467,7 @@ REGISTRY = {"e1.1": e1_1,
             "e1.8": e1_8, "e1.8b": e1_8b, "e1.9": e1_9, "e1.10": e1_10,
             "e1.11": e1_11, "e1.12": e1_12, "e1.13": e1_13,
             "e1.14": e1_14, "e1.15": e1_15, "e1.16": e1_16,
+            "e1.17": e1_17,
             "width_by_ttf": width_by_ttf}
 
 

@@ -170,6 +170,85 @@ def f5():
     plt.close(fig)
 
 
+# ---- F0: end-to-end pipeline, inherited vs contributed -----------------------
+def f0():
+    """System diagram bridging the predecessor loop and this paper: how the
+    15-dim physics-inspired feature vector reaches the CQR heads, how
+    Treatment A routes on the censored-vs-approaching classifier, where the
+    conformal calibration and the certified gate sit, and which blocks are
+    inherited from [1] rather than contributed here. Draws no numbers from
+    results/ except the two budgets quoted in the text (tau, IaC budget), so
+    it is layout-only and cannot drift."""
+    from matplotlib.patches import FancyBboxPatch, FancyArrowPatch
+    INHERIT, NEW = "#B0B0B0", CLS["edfa"]
+    fig, ax = plt.subplots(figsize=(7.16, 3.05))
+    ax.set_xlim(0, 100); ax.set_ylim(0, 42); ax.axis("off")
+
+    def box(x, y, w, h, title, sub, colour, fill):
+        ax.add_patch(FancyBboxPatch((x, y), w, h,
+                     boxstyle="round,pad=0.55,rounding_size=1.2",
+                     linewidth=1.1, edgecolor=colour, facecolor=fill, zorder=2))
+        ax.text(x + w / 2, y + h - 2.6, title, ha="center", va="top",
+                fontsize=7.2, fontweight="bold", zorder=3)
+        ax.text(x + w / 2, y + h - 6.3, sub, ha="center", va="top",
+                fontsize=6.0, linespacing=1.35, zorder=3)
+
+    def arrow(x0, y0, x1, y1, label=None, dy=1.0):
+        ax.add_patch(FancyArrowPatch((x0, y0), (x1, y1),
+                     arrowstyle="-|>", mutation_scale=8, linewidth=0.9,
+                     color="#444444", zorder=1))
+        if label:
+            ax.text((x0 + x1) / 2, max(y0, y1) + dy, label, ha="center",
+                    va="bottom", fontsize=5.9, color="#333333")
+
+    # --- inherited from the predecessor -----------------------------------
+    box(0.5, 22, 17, 15, "telemetry",
+        "OSNR, BER,\nlaser current,\nRx power\n1 Hz × 900 s", INHERIT, "#F4F4F4")
+    box(20.5, 22, 18, 15, "15-dim features",
+        "10 OSNR lags, value,\nvelocity, acceleration,\nrolling mean / std",
+        INHERIT, "#F4F4F4")
+    # --- contributed here --------------------------------------------------
+    box(41.5, 22, 20, 15, "CQR quantile heads",
+        "$\\hat q_{\\alpha/2},\\ \\hat q_{0.5},\\ \\hat q_{1-\\alpha/2}$\n"
+        "gradient-boosted trees\npinball loss", NEW, "#EAF2F8")
+    box(64.5, 22, 35, 15, "Treatment A — cap-aware routing",
+        "stage-1 RF: $p_{\\mathrm{cens}}$ = P(censored)\n"
+        "$p\\!\\geq\\!0.9 \\rightarrow [\\tau,\\tau]$   "
+        "$p\\!\\leq\\!0.1 \\rightarrow$ CQR interval\n"
+        "otherwise $\\rightarrow [\\mathrm{CQR\\ lo},\\ \\tau]$", NEW, "#EAF2F8")
+    box(41.5, 3, 20, 14, "conformal calibration",
+        "one trajectory per\ncalibration lightpath\n$\\hat q$ = "
+        "$\\lceil (n{+}1)(1{-}\\alpha)\\rceil$-th score", NEW, "#EAF2F8")
+    box(64.5, 3, 16.5, 14, "certified gate",
+        "$\\hat\\lambda$ from LTT / CRC\nalarm when $g(x_t) < \\hat\\lambda$\n"
+        "for 3 consecutive polls", NEW, "#EAF2F8")
+    box(84, 3, 15, 14, "IaC migration",
+        "Git → Kubernetes\n→ Terraform\n6.7 s budget", INHERIT, "#F4F4F4")
+
+    arrow(17.5, 29.5, 20.5, 29.5)
+    arrow(38.5, 29.5, 41.5, 29.5)
+    arrow(61.5, 29.5, 64.5, 29.5)
+    arrow(51.5, 22, 51.5, 17, "scores", dy=-3.4)
+    arrow(61.5, 10, 64.5, 10)
+    arrow(81, 10, 84, 10)
+    # calibration feeds the routed interval back up
+    ax.add_patch(FancyArrowPatch((41.5, 12), (30, 12), arrowstyle="-|>",
+                 mutation_scale=8, linewidth=0.9, color="#444444",
+                 linestyle=(0, (3, 2)), zorder=1))
+    ax.text(35.5, 13.2, "valid intervals", ha="center", fontsize=5.9,
+            color="#333333")
+
+    ax.add_patch(FancyBboxPatch((0.5, 0.6), 27, 8,
+                 boxstyle="round,pad=0.4,rounding_size=1.0", linewidth=0,
+                 facecolor="#FAFAFA", zorder=0))
+    ax.add_patch(plt.Rectangle((2.2, 5.6), 2.6, 1.5, color=INHERIT))
+    ax.text(5.6, 6.3, "inherited from [1]", va="center", fontsize=6.3)
+    ax.add_patch(plt.Rectangle((2.2, 2.4), 2.6, 1.5, color=NEW))
+    ax.text(5.6, 3.1, "contributed here", va="center", fontsize=6.3)
+    fig.savefig(FIGS / "F0_pipeline.pdf")
+    plt.close(fig)
+
+
 # ---- F8: certified miss rate vs calibration size (E1.16) ---------------------
 def f8():
     """Certified miss rate against the number of independent calibration
@@ -385,7 +464,7 @@ def f2():
 
 
 if __name__ == "__main__":
-    for fn in (f1, f3, f4, f5, f6, f7, f8, f2):   # F2 last (loads raw data once)
+    for fn in (f0, f1, f3, f4, f5, f6, f7, f8, f2):  # F2 last (loads raw data once)
         print(f"[figs] {fn.__name__}", file=sys.stderr, flush=True)
         try:
             fn()

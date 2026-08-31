@@ -120,9 +120,25 @@ def norm(s):
     return " ".join(s.split())
 
 
+def claims_e1_17():
+    """Sec. V-A quotes the aggregation trade-off in prose; guard it too."""
+    e = load("e1.17")
+    mx, md = e["rows"][0], e["rows"][-1]
+    dw = mx["width_clipped_mean_ci"][0] - md["width_clipped_mean_ci"][0]
+    pct = 100 * (1 - md["width_clipped_mean_ci"][0]
+                 / mx["width_clipped_mean_ci"][0])
+    return [
+        ("V-A aggregation width saving",
+         f"recovers {dw:.1f}\\,s of width --- {pct:.1f}\\%"),
+        ("V-A all-timestep coverage drop",
+         f"timestep falls from {mx['coverage_all_timestep_mean_ci'][0]:.3f} to "
+         f"{md['coverage_all_timestep_mean_ci'][0]:.3f}"),
+    ]
+
+
 def main():
     tex = norm(MAIN.read_text(encoding="utf-8"))
-    checks = claims_e1_15(e1_15_stats())
+    checks = claims_e1_15(e1_15_stats()) + claims_e1_17()
     try:
         checks += claims_e1_16(e1_16_stats())
     except FileNotFoundError:

@@ -156,6 +156,56 @@ def tab_frontier():
           "results/e1.10/result.json, results/e1.15/result.json", body)
 
 
+# ---- Table: within-trajectory score aggregation sweep (E1.17) ----------------
+def tab_aggregation():
+    e = load("e1.17")
+    rows = []
+    for r in e["rows"]:
+        w = r["width_clipped_mean_ci"]
+        m = r["coverage_marginal_mean_ci"]
+        a = r["coverage_all_timestep_mean_ci"]
+        g = r["coverage_matched_guarantee_mean_ci"]
+        tgt = r["guarantee_target_frac_of_timesteps"]
+        name = ("max (adopted)" if r["aggregation"] == "max"
+                else r["aggregation"].replace("q0.", "$q_{0.") + "}$"
+                if r["aggregation"].startswith("q0.") else r["aggregation"])
+        guar = ("every timestep" if tgt == 1.0
+                else f"{tgt * 100:.0f}\\% of timesteps")   # escape % for LaTeX
+        rows.append(
+            f"{name} & {guar} & "
+            f"{r['qhat_mean']:.1f} & {w[0]:.1f} & {f(m[0],4)} & {f(a[0],4)} & "
+            f"{f(g[0],4)} \\\\")
+    body = (
+        "\\begin{table*}[!t]\n\\centering\n"
+        "\\caption{What the conservative within-trajectory aggregation costs "
+        "(E1.17). Calibrating on one score per calibration trajectory requires "
+        "choosing how to reduce that trajectory's timesteps to a scalar; the "
+        "choice does not affect validity, only which statement is guaranteed. "
+        "Every row meets its own matched guarantee at the 0.90 target, so all "
+        "are valid. Milder aggregation buys little: the whole span from "
+        "\\emph{max} to the median is "
+        f"{e['rows'][0]['width_clipped_mean_ci'][0] - e['rows'][-1]['width_clipped_mean_ci'][0]:.1f}\\,s "
+        f"({100 * (1 - e['rows'][-1]['width_clipped_mean_ci'][0] / e['rows'][0]['width_clipped_mean_ci'][0]):.1f}\\%) "
+        "of width, while all-timestep coverage falls from "
+        f"{e['rows'][0]['coverage_all_timestep_mean_ci'][0]:.3f} to "
+        f"{e['rows'][-1]['coverage_all_timestep_mean_ci'][0]:.3f}. At "
+        "$q \\le 0.75$ the conformal correction $\\hat q$ collapses to zero: "
+        "the raw quantile heads already satisfy the weakened target, so the "
+        "conformal layer adds nothing and the interval is the unconformalized "
+        "one of Table~\\ref{tab:rawq}. "
+        f"{e['n_seeds']} seeds, mean; clipped widths.}}\n"
+        "\\label{tab:aggregation}\n"
+        "\\setlength{\\tabcolsep}{2.6pt}\\footnotesize\n"
+        "\\begin{tabular}{llccccc}\n\\toprule\n"
+        "& & & & \\multicolumn{3}{c}{coverage} \\\\\n"
+        "\\cmidrule(lr){5-7}\n"
+        "aggregation & guarantees & $\\hat q$ (s) & width (s) & marginal & "
+        "all-timestep & matched \\\\\n\\midrule\n"
+        + "\n".join(rows) +
+        "\n\\bottomrule\n\\end{tabular}\n\\end{table*}\n")
+    write("tab_aggregation.tex", "results/e1.17/result.json", body)
+
+
 # ---- Table: guaranteed lead time (E1.8b + E1.8 naive baseline) ---------------
 def tab_guaranteed_lead():
     e8, e8b = load("e1.8"), load("e1.8b")
@@ -436,6 +486,7 @@ def tab_bridge():
 
 if __name__ == "__main__":
     tab_frontier()
+    tab_aggregation()
     tab_guaranteed_lead()
     tab_shift()
     tab_mondrian()

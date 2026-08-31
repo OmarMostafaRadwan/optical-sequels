@@ -336,6 +336,23 @@ this paper use the corrected splitting protocol defined there
 (492/113/151 lightpaths $=$ 1968/452/604 trajectories for
 train/validation/test; test censored fraction 0.669).
 
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=.98\textwidth]{F0_pipeline}
+\caption{The prediction-to-actuation loop, and which parts of it this paper
+contributes. Telemetry, the 15-dimensional physics-inspired feature vector
+and the Infrastructure-as-Code migration layer are inherited
+from~\cite{predecessor} unchanged (grey). This paper replaces the point
+predictor with conformalized quantile heads, adds the cap-aware routing that
+keeps censored targets covered (Treatment~A, Sec.~\ref{sec:intervals}), the
+lightpath-level conformal calibration that makes the intervals valid under
+the benchmark's dependence structure (Sec.~\ref{sec:exchange}), and the
+risk-controlled gate that replaces the hand-tuned 60-s threshold
+(Sec.~\ref{sec:actuation}). The certificate attaches at the gate, and the
+data cost of obtaining it is what Sec.~\ref{sec:actuation} quantifies.}
+\label{fig:pipeline}
+\end{figure*}
+
 \subsection{Conformal Building Blocks}
 Given calibration scores $s_1,\dots,s_n$ and miscoverage level $\alpha$, the
 conformal quantile is
@@ -402,6 +419,44 @@ including the dataset creators' own. The distinction is worth naming because
 the remedies differ: temporal leakage is closed by splitting on trajectories,
 entity leakage only by splitting on plant. Discovering the second does not
 reopen the first.
+
+\subsection{Does the Fingerprint Survive Outside the Simulator?}
+\label{sec:fieldgen}
+A fair question is whether a 368$\times$ fingerprint is an artifact of a
+simulator in which lightpath length is the only plant parameter that varies.
+The mechanism is not: baseline OSNR is set by the optical link budget ---
+span count, per-span loss, amplifier noise figures, launch power --- and in a
+deployed network every one of those is a fixed property of a provisioned
+route. A lightpath's nominal OSNR operating point is therefore a static
+per-entity offset in the field exactly as it is here, and any feature set
+containing an absolute OSNR level carries it.
+
+What the simulator does change is the fingerprint's \emph{sharpness}, and we
+expect it to overstate it. Field telemetry adds amplifier-to-amplifier
+noise-figure spread, connector and splice loss variation, ROADM filtering
+penalties, wavelength-dependent gain ripple, and thermal and aging drift ---
+none of which the benchmark's generator injects. All of them blur the mapping
+from route to baseline OSNR, so the 2.64\,dB between-lightpath spread against
+0.0072\,dB within-trajectory noise should be read as an upper bound on the
+separation a real deployment would show, not as a typical value. We have no
+field data and do not claim otherwise.
+
+Two considerations cut the other way, and we believe they dominate. First, a
+real deployment carries far more static per-entity signal than this benchmark
+does --- route, channel wavelength, transponder and line-card type, vendor,
+fiber vintage --- so an operator's feature set is likely to identify plant
+more easily than ours does, not less. Second, and more importantly,
+recurrence here is an artifact of how the benchmark was generated, whereas in
+operation it is the normal case: the same lightpaths are monitored
+continuously, so any dataset assembled from a production network consists
+overwhelmingly of repeated observations of a fixed population of entities. A
+random split over observation windows then places the same plant on both
+sides of the wall by construction. The lesson transfers even where the
+number does not, and a practitioner can test their own data in one line: fit
+an absolute-level feature against entity identity and compare the
+between-entity spread with the within-entity noise. Whenever that ratio is
+large, trajectories are not independent units and risks must be counted per
+entity.
 
 \subsection{Corrected Protocol and What It Costs}
 \label{sec:protocol}
@@ -487,13 +542,27 @@ certification below.
 The max-score choice deserves comment: it is the crudest valid
 aggregation, guaranteeing coverage at \emph{every} timestep of a covered
 trajectory, and is the source of the over-coverage visible throughout
-(0.982--0.991 at 0.90 nominal). Milder within-trajectory aggregations (e.g.,
-per-trajectory score quantiles) would tighten intervals at the cost of
-weakening the within-trajectory guarantee to a per-timestep-fraction
-statement; we adopt the conservative end of this spectrum deliberately,
-since the actuation layer of Sec.~\ref{sec:actuation} --- not interval
-tightness --- is where operational sharpness is recovered, and we flag the
-sharper aggregations as a natural refinement.
+(0.982--0.991 at 0.90 nominal). Milder within-trajectory aggregations ---
+per-trajectory score quantiles --- tighten intervals at the cost of
+weakening the guarantee to a per-timestep-fraction statement, and we measure
+that trade-off rather than assert it (Table~\ref{tab:aggregation}). It is
+strikingly one-sided. Replacing the max by the per-trajectory median, the
+most aggressive weakening available, recovers 51.8\,s of width --- 9.9\% ---
+while the fraction of test trajectories covered at \emph{every} timestep
+falls from 0.947 to 0.779. Worse, at $q \le 0.75$ the conformal correction
+$\hat q$ collapses to exactly zero: the raw quantile heads already satisfy
+the weakened target, so the conformal layer contributes nothing and the
+interval degenerates to the unconformalized one of Table~\ref{tab:rawq}, at
+which point the finite-sample guarantee is being bought entirely by lowering
+what is promised. Every row is valid at its own target, so this is a choice
+of statement rather than of correctness --- but a tenth of the width is a
+poor price for a guarantee that no longer holds at the timestep where a
+migration decision is actually taken. We therefore adopt the conservative
+end of the spectrum deliberately, and note that the actuation layer of
+Sec.~\ref{sec:actuation} --- not interval tightness --- is where operational
+sharpness is recovered.
+
+\input{tables/tab_aggregation}
 
 \begin{figure}[!t]
 \centering
@@ -947,6 +1016,39 @@ semantics knowingly. Where per-deployment rather than average-case protection
 is required, the gate should not be deployed until $n \ge 299$ independent
 stable lightpaths are available to certify it at
 $\alpha_{\mathrm{risk}}{=}0.01$ under Learn-then-Test.
+
+Is that procurable? The raw count is the easy part. A tier-1 backbone
+operates lightpaths in the thousands, and stable ones are the overwhelming
+majority of them at any moment, so assembling 299 --- or the 2{,}995 that
+$\alpha_{\mathrm{risk}}{=}0.001$ would demand --- is not a data-volume
+problem. The binding constraint is the same one this paper spent
+Sec.~\ref{sec:structure} on, reappearing as physics rather than as a
+generative artifact: lightpaths in a real network share fiber spans,
+amplifier chains, conduits and ROADM degrees, so two lightpaths over
+overlapping routes do not contribute two independent false-migration
+Bernoullis. The effective $n$ is the number of \emph{disjoint} plant units,
+which in a real topology is far below the lightpath count and must be
+established from the routing, not assumed from the inventory. An operator who
+counts provisioned circuits will overcount exactly as a benchmark user who
+counts trajectories does, and will obtain exactly as real a certificate.
+A second requirement is easy to state and easy to violate: calibration units
+must be exchangeable with deployment, so telemetry gathered under a different
+amplifier configuration, traffic loading or software release does not count
+toward $n$ without argument.
+
+We are careful about what more data would buy. Reaching $n \ge 299$ makes
+$\alpha_{\mathrm{risk}}{=}0.01$ \emph{feasible} under LTT --- at $n{=}113$
+that cell is arithmetically unreachable, since the tightest bound a perfect
+validation draw can produce is $1-0.05^{1/113} = 0.0262$. It does not follow
+that it would be \emph{useful}. Domination is not a feasibility failure: at
+$\alpha_{\mathrm{risk}}{=}0.10$, feasibility needs only $n \ge 29$ and our
+113 units clear it comfortably, yet those certified gates are still beaten by
+the uncertified fixed rule in 23 of 25 splits. Whether the LTT frontier
+becomes competitive as $n$ grows, or whether the binding constraint is
+instead the achievable false-migration rate at operationally useful
+$\lambda$, is a question this benchmark cannot answer --- it would need a
+calibration-size sweep on plant we do not have. We state the arithmetic so
+operators can procure against it, and we stop there.
 
 % =============================================================================
 \section{Conclusion}\label{sec:conclusion}

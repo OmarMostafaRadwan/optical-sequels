@@ -1,0 +1,141 @@
+{
+  "alpha": 0.1,
+  "question": "what does the conservative max-score within-trajectory aggregation cost in interval width, and what weaker guarantee do milder aggregations buy it back with?",
+  "protocol": "identical to E1.4 (CQR, one trajectory per calibration lightpath, clipped to [0, tau], same seeds); only the within-trajectory score aggregation varies, which is a calibration-time choice, so one fit per seed serves all rows",
+  "n_cal_trajectories": 113,
+  "n_seeds": 10,
+  "rows": [
+    {
+      "aggregation": "max",
+      "guarantee_target_frac_of_timesteps": 1.0,
+      "guarantee": "P(every timestep covered) >= 1-alpha",
+      "qhat_mean": 66.90299530029297,
+      "coverage_marginal_mean_ci": [
+        0.9875332986085275,
+        0.986989883870891,
+        0.9880767133461639
+      ],
+      "coverage_all_timestep_mean_ci": [
+        0.9466887417218542,
+        0.9454655340470557,
+        0.9479119493966528
+      ],
+      "coverage_matched_guarantee_mean_ci": [
+        0.9466887417218542,
+        0.9454655340470557,
+        0.9479119493966528
+      ],
+      "width_clipped_mean_ci": [
+        522.3199523925781,
+        519.6298835711175,
+        525.0100212140387
+      ]
+    },
+    {
+      "aggregation": "q0.95",
+      "guarantee_target_frac_of_timesteps": 0.95,
+      "guarantee": "P(>= 95% of timesteps covered) >= 1-alpha",
+      "qhat_mean": 37.60642005920409,
+      "coverage_marginal_mean_ci": [
+        0.9823967557109905,
+        0.9822085492751446,
+        0.9825849621468364
+      ],
+      "coverage_all_timestep_mean_ci": [
+        0.9312913907284768,
+        0.9297880806055228,
+        0.9327947008514308
+      ],
+      "coverage_matched_guarantee_mean_ci": [
+        0.9508278145695364,
+        0.949573156836559,
+        0.9520824723025137
+      ],
+      "width_clipped_mean_ci": [
+        500.1155517578125,
+        499.22234929449655,
+        501.00875422112847
+      ]
+    },
+    {
+      "aggregation": "q0.90",
+      "guarantee_target_frac_of_timesteps": 0.9,
+      "guarantee": "P(>= 90% of timesteps covered) >= 1-alpha",
+      "qhat_mean": 18.66514818191529,
+      "coverage_marginal_mean_ci": [
+        0.9779168836967036,
+        0.9774398101704196,
+        0.9783939572229876
+      ],
+      "coverage_all_timestep_mean_ci": [
+        0.8996688741721854,
+        0.8945457412455968,
+        0.904792007098774
+      ],
+      "coverage_matched_guarantee_mean_ci": [
+        0.9491721854304636,
+        0.9486000824264674,
+        0.9497442884344597
+      ],
+      "width_clipped_mean_ci": [
+        485.42090759277346,
+        484.0495958972174,
+        486.79221928832953
+      ]
+    },
+    {
+      "aggregation": "q0.75",
+      "guarantee_target_frac_of_timesteps": 0.75,
+      "guarantee": "P(>= 75% of timesteps covered) >= 1-alpha",
+      "qhat_mean": 0.0,
+      "coverage_marginal_mean_ci": [
+        0.9705229183719026,
+        0.9704109841712527,
+        0.9706348525725526
+      ],
+      "coverage_all_timestep_mean_ci": [
+        0.7788079470198677,
+        0.7746598479756799,
+        0.7829560460640554
+      ],
+      "coverage_matched_guarantee_mean_ci": [
+        0.9574503311258278,
+        0.956475275262274,
+        0.9584253869893815
+      ],
+      "width_clipped_mean_ci": [
+        470.5671020507813,
+        470.2712213636394,
+        470.8629827379231
+      ]
+    },
+    {
+      "aggregation": "median",
+      "guarantee_target_frac_of_timesteps": 0.5,
+      "guarantee": "P(>= 50% of timesteps covered) >= 1-alpha",
+      "qhat_mean": 0.0,
+      "coverage_marginal_mean_ci": [
+        0.9705229183719026,
+        0.9704109841712527,
+        0.9706348525725526
+      ],
+      "coverage_all_timestep_mean_ci": [
+        0.7788079470198677,
+        0.7746598479756799,
+        0.7829560460640554
+      ],
+      "coverage_matched_guarantee_mean_ci": [
+        0.9763245033112584,
+        0.9757524003072623,
+        0.9768966063152545
+      ],
+      "width_clipped_mean_ci": [
+        470.5671020507813,
+        470.2712213636394,
+        470.8629827379231
+      ]
+    }
+  ],
+  "data": "REAL",
+  "split": "split_grouped_seed42.json"
+}
