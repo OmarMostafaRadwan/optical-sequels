@@ -30,14 +30,19 @@
 }
 
 % --- ghosh2025dataset --------------------------------------------------------
-% Audit trail: verified 2026-07-12 — DOI resolves; 756 lightpaths x 4
-% classes; five per-record features. IEEEtran.bst ignores publisher/doi in
-% a misc entry, so "Mendeley Data, V1" is carried in howpublished; the DOI
-% is also printed in the Data and Code Availability section of main.tex.
+% Audit trail: DOI re-verified 2026-09-09 — https://doi.org/10.17632/y3pspy7j83.1
+% returns HTTP 302 to https://data.mendeley.com/datasets/y3pspy7j83/1, which
+% serves the live record (Ghosh & Adhya, published 2025-02-17, version 1,
+% CC BY 4.0). 756 lightpaths x 4 classes; five per-record features.
+% IEEEtran.bst DROPS a `doi` field in a @misc entry, so the reference list
+% previously printed no resolvable link at all — the resolver URL is now
+% carried in `howpublished`, which IEEEtran does print. This is what the
+% journal flagged as inaccessible: the identifier was correct but was never
+% typeset as a link, here or in the availability statement.
 @misc{ghosh2025dataset,
   author       = {Ghosh, Subhendu and Adhya, Aneek},
   title        = {Optical network soft failure dataset},
-  howpublished = {Mendeley Data, V1},
+  howpublished = {Mendeley Data, V1, \url{https://doi.org/10.17632/y3pspy7j83.1}},
   year         = {2025},
   doi          = {10.17632/y3pspy7j83.1}
 }

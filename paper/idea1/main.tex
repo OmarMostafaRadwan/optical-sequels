@@ -31,6 +31,10 @@
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{xcolor}
+% xurl before hyperref: lets long DOI/repository URLs break across lines in a
+% two-column measure. Without it the Data Availability statement and the
+% dataset reference both overrun the column.
+\usepackage{xurl}
 \usepackage[hidelinks]{hyperref}
 
 \graphicspath{{figs/}}
@@ -1087,13 +1091,28 @@ the framework to multi-channel telemetry, to streaming recalibration under
 drift, and --- most importantly --- to benchmarks with enough independent
 plant to fund full certification constitute the next steps of this program.
 
-\section*{Data and Code Availability}
-The benchmark of Ghosh and Adhya is publicly available (Mendeley Data,
-DOI\,10.17632/y3pspy7j83.1, CC~BY~4.0). All code, the frozen train/val/test
-splits --- including the lightpath-grouped split
-(\texttt{split\_grouped\_seed42.json}) and the recurrence diagnostic ---
-every result JSON cited in this paper, and one-command regeneration of
-all figures and tables are available in the companion repository,
+\section*{Data Availability}
+The dataset analysed in this study is the \emph{Optical network soft failure
+dataset} of Ghosh and Adhya~\cite{ghosh2025dataset}, deposited in the
+Mendeley Data repository and released under a CC~BY~4.0 licence. It is
+openly accessible, without registration, at
+\url{https://data.mendeley.com/datasets/y3pspy7j83/1}, and via its
+persistent identifier \url{https://doi.org/10.17632/y3pspy7j83.1}. This work
+uses version~1 of that deposit, and within it the single file
+\path{Lightpath_756_label_4_QoT_dataset_train_900.txt} (756
+lightpaths $\times$ 4 failure classes $\times$ 900 samples at 1\,Hz
+$=$ 2{,}721{,}600 records); the companion 300-sample file in the same
+deposit is not used. No new experimental data were generated in this study.
+The derived artefacts required to reproduce every reported number --- the
+frozen train/validation/test partitions and the result files of all
+experiments --- are distributed with the code below.
+
+\section*{Code Availability}
+All code, the frozen train/validation/test splits --- including the
+lightpath-grouped split (\texttt{split\_grouped\_seed42.json}) and the
+recurrence diagnostic --- every result file cited in this paper, and
+one-command regeneration of all figures and tables are openly available in
+the companion repository,
 \url{https://github.com/OmarMostafaRadwan/optical-sequels}, at release tag
 \texttt{results-freeze-v5}. The 25 multi-split partitions of
 Sec.~\ref{sec:actuation} are not shipped as files but regenerate
