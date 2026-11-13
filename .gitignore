@@ -64,3 +64,5 @@ paper/idea1/scripts/mark_matrix.py
 # latexdiff working files (the marked-up PDF is a submission file, not repo content)
 paper/idea1/diff/
 paper/idea1/main_diff.*
+paper/idea1_overleaf_r1/
+paper/idea1_overleaf_r1.zip

@@ -4,6 +4,7 @@
 \caption{Point prediction on the test partition (604 trajectories, 537{,}560 samples; label capped at 900\,s). Heuristics are the functions of \cite{predecessor} run unchanged, with their default 300\,s fallback and with the fallback set to the label cap. Heuristic and constant rows: lightpath-grouped split.}
 \label{tab:pointpred}
 \small
+\begin{adjustbox}{max width=\columnwidth}
 \begin{tabular}{lcc}
 \toprule
 Predictor & MAE, all samples (s) & MAE, $y<900$ (s) \\
@@ -22,4 +23,5 @@ simple threshold, fallback 900\,s & 163.76 & 418.47 \\
 constant prediction 900\,s & 251.84 & 760.55 \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 \end{table}

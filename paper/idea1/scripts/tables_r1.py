@@ -1,6 +1,6 @@
 """Revision R1 tables (Scientific Reports layout), generated from results/ JSONs.
 
-Main text: Tables 1-4 (tab_r1_*.tex). Supplementary Information: Tables
+Main text: Tables I-IV (tab_r1_*.tex). Supplementary material (appendix): Tables
 S1-S10 (tab_si_*.tex). No number is typed by hand. Captions are short; the
 methods behind each table are in the Methods section.
 
@@ -44,14 +44,16 @@ def mr(d, nd=3):
 
 
 def table(label, caption, colspec, head, rows, size="\\small", fit=False):
-    """fit=True scales the tabular to the text width (wide tables only)."""
-    tab = (f"\\begin{{tabular}}{{{colspec}}}\n\\toprule\n{head} \\\\\n\\midrule\n"
-           + "\n".join(rows) + "\n\\bottomrule\n\\end{tabular}")
-    if fit:
-        tab = f"\\resizebox{{\\textwidth}}{{!}}{{%\n{tab}}}"
-    return ("\\begin{table}[!t]\n\\centering\n"
+    """IEEEtran two-column layout. fit=True: full-width table* (wide tables);
+    otherwise a one-column table. Either way the tabular is shrunk (never
+    enlarged) to the available width with adjustbox."""
+    env, width = ("table*", "\\textwidth") if fit else ("table", "\\columnwidth")
+    tab = (f"\\begin{{adjustbox}}{{max width={width}}}\n"
+           f"\\begin{{tabular}}{{{colspec}}}\n\\toprule\n{head} \\\\\n\\midrule\n"
+           + "\n".join(rows) + "\n\\bottomrule\n\\end{tabular}\n\\end{adjustbox}")
+    return (f"\\begin{{{env}}}[!t]\n\\centering\n"
             f"\\caption{{{caption}}}\n\\label{{{label}}}\n{size}\n"
-            + tab + "\n\\end{table}\n")
+            + tab + f"\n\\end{{{env}}}\n")
 
 
 # ============================ MAIN TEXT =====================================
@@ -195,7 +197,7 @@ def t4_selection():
         "95th pct].",
         "lcccc",
         "Procedure & Deployable & Test FMR & Miss rate & Miss, catchable",
-        rows, size="\\scriptsize\\setlength{\\tabcolsep}{3pt}")
+        rows, size="\\scriptsize\\setlength{\\tabcolsep}{3pt}", fit=True)
     write("tab_r1_selection.tex", "results/r1_ec", body)
 
 
@@ -322,7 +324,7 @@ def s_ltt():
         "ccccccccc",
         "$q$ & $\\alpha_{\\mathrm{risk}}$ & $\\hat\\lambda$ & CP bound & Test FMR & "
         "Miss & Lead (s) & Cert. frac. & Miss, resplits", rows,
-        size="\\footnotesize\\setlength{\\tabcolsep}{3pt}"))
+        size="\\footnotesize\\setlength{\\tabcolsep}{3pt}", fit=True))
 
 
 def s_crc():
@@ -351,7 +353,7 @@ def s_crc():
         f"of {x['denominator']} gate-quantile$\\times$resplit combinations exceed 0.10.",
         "lcccccc",
         "Gate & $\\hat\\lambda$ & FMR & Miss & Lead (s) & FMR, resplits & Miss, resplits",
-        rows, size="\\footnotesize\\setlength{\\tabcolsep}{3pt}"))
+        rows, size="\\footnotesize\\setlength{\\tabcolsep}{3pt}", fit=True))
 
 
 def s_lead():
@@ -386,7 +388,7 @@ def s_lead():
         "lllccccccc",
         "Rule & $q$ & $\\alpha_{\\mathrm{risk}}$ & Cert. & $n$ / rank & $\\hat q_{\\mathrm{side}}$ & "
         "Cov. (i) & Cov. (ii) & LB med. (s) & LB$>$6.7\\,s", rows,
-        size="\\footnotesize\\setlength{\\tabcolsep}{2.5pt}"))
+        size="\\footnotesize\\setlength{\\tabcolsep}{2.5pt}", fit=True))
 
 
 def s_variance():

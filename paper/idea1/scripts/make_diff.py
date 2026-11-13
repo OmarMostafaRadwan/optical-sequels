@@ -31,11 +31,12 @@ def main():
              str(OLD.relative_to(HERE)), "main.tex"])
     d = r.stdout
     new = NEW.read_text(encoding="utf-8")
-    author = new[new.index("\\author{"):new.index("\\date{}")].rstrip()
-    i = d.index("\\author{")
-    end = "moataz.elsherbiny@eng.bnu.edu.eg}"
-    j = d.index(end, i) + len(end)
-    d = d[:i] + author + d[j:]
+    if "\\date{}" in new:      # only needed when the author block was re-broken
+        author = new[new.index("\\author{"):new.index("\\date{}")].rstrip()
+        i = d.index("\\author{")
+        end = "moataz.elsherbiny@eng.bnu.edu.eg}"
+        j = d.index(end, i) + len(end)
+        d = d[:i] + author + d[j:]
     # 4. bibliography: the revised list verbatim (style changed IEEE -> Nature;
     #    reference changes are listed in REVISION_LOG.md)
     bbl = (HERE / "main.bbl").read_text(encoding="utf-8")

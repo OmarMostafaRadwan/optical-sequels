@@ -4,6 +4,7 @@
 \caption{Mondrian CQR at $\alpha=0.10$, split 42: bins = class predicted by a random-forest classifier (operational) and true class (oracle, diagnostic). Classifier test accuracy 0.578.}
 \label{tab:mondrian}
 \footnotesize
+\begin{adjustbox}{max width=\columnwidth}
 \begin{tabular}{lccccccc}
 \toprule
 Class & $\hat q$ pred. & Samples pred. & Cov. & Width (s) & $\hat q$ oracle & Cov. & Width (s) \\
@@ -17,12 +18,14 @@ overall & & 537560 & 0.985 & 512 & & 0.991 & 497 \\
 failing, pre-failure & & 82004 & 0.900 & 723 & & 0.939 & 751 \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 \end{table}
 \begin{table}[!t]
 \centering
 \caption{Classifier confusion matrix on test samples, split 42 (rows: true class; columns: predicted class).}
 \label{tab:confusion}
 \footnotesize
+\begin{adjustbox}{max width=\columnwidth}
 \begin{tabular}{lcccc}
 \toprule
 True $\backslash$ predicted & no-failure & ECL & EDFA & NLI \\
@@ -33,4 +36,5 @@ EDFA & 11490 & 10008 & 101167 & 11725 \\
 NLI & 17086 & 14821 & 13498 & 88985 \\
 \bottomrule
 \end{tabular}
+\end{adjustbox}
 \end{table}

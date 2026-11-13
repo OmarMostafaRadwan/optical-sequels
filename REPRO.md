@@ -61,9 +61,10 @@ python -m idea1_conformal._r1_baselines ["<predecessor project dir>"]
 python paper/idea1/scripts/tables_r1.py
 python paper/idea1/figs/make_figs.py
 cd paper/idea1 && sh build.sh && python scripts/make_diff.py && cd ../..
+python paper/idea1/scripts/make_overleaf.py   # Overleaf zip (IEEEtran), compile-tested
 
 # 5. numerical-consistency check (prose vs JSON)
-python paper/idea1/scripts/check_numbers_r1.py paper/idea1/main.tex paper/idea1/supplementary.tex
+python paper/idea1/scripts/check_numbers_r1.py paper/idea1/main.tex
 ```
 
 `_r1_baselines` step (a) has an optional argument: the directory holding the
