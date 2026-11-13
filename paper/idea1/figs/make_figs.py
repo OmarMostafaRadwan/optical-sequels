@@ -39,24 +39,26 @@ def load(exp):
 
 # ---- F1: coverage calibration diagonal ---------------------------------------
 def f1():
-    e2, e3, e4 = load("e1.2"), load("e1.3"), load("e1.4")
-    pts = [("sample-level SC (E1.2)", e2["coverage_mean_ci"][0], ACCENT, "v"),
-           ("trajectory-level SC (E1.3)", e3["coverage_mean_ci"][0], NEUTRAL, "^"),
-           ("CQR (E1.4)", e4["coverage_mean_ci"][0], CLS["edfa"], "o")]
+    """R1 (R2.4): each point carries its lightpath-clustered 95% bootstrap CI
+    (results/e1.12, B = 2000); points are the same split-42 values."""
+    c = load("e1.12")["coverage"]
+    pts = [("sample-level split conformal", c["e1.2"], ACCENT, "v"),
+           ("lightpath-level split conformal", c["e1.3"], NEUTRAL, "^"),
+           ("lightpath-level CQR", c["e1.4"], CLS["edfa"], "o")]
     fig, ax = plt.subplots(figsize=(3.5, 3.3))
-    ax.plot([0.85, 1.0], [0.85, 1.0], "k--", lw=0.8, label="ideal (nominal = empirical)")
-    for name, cov, c, m in pts:
-        ax.scatter(0.90, cov, s=45, color=c, marker=m, zorder=3, label=f"{name}: {cov:.4f}")
+    ax.plot([0.85, 1.0], [0.85, 1.0], "k--", lw=0.8, label="nominal = empirical")
+    for j, (name, r, col, m) in enumerate(pts):
+        x = 0.90 + (j - 1) * 0.004
+        lo, hi = r["ci95_clustered_bootstrap"]
+        ax.errorbar(x, r["point"], yerr=[[r["point"] - lo], [hi - r["point"]]],
+                    fmt=m, color=col, ms=6, capsize=3, lw=1.0, zorder=3,
+                    label=f"{name}: {r['point']:.4f}")
     ax.axvline(0.90, color="k", lw=0.5, alpha=0.3)
-    # wrapped onto three lines: the one-line form overran the axes and the
-    # closing parenthesis was clipped out of the saved PDF bounding box
-    ax.annotate("under-coverage\n(no guarantee\nunder dependence)",
-                xy=(0.902, pts[0][1]), xytext=(0.928, 0.860),
-                arrowprops=dict(arrowstyle="->", lw=0.7), fontsize=7.5)
     ax.set_xlabel("nominal coverage 1−α")
-    ax.set_ylabel("empirical test coverage")
+    ax.set_ylabel("empirical test coverage (T1 label)")
     ax.set_xlim(0.85, 1.005); ax.set_ylim(0.85, 1.005)
-    ax.legend(loc="upper left", frameon=False)
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.17), frameon=False,
+              fontsize=7)
     fig.savefig(FIGS / "F1_calibration_diagonal.pdf")
     plt.close(fig)
 
@@ -208,10 +210,10 @@ def f0():
         "10 OSNR lags, value,\nvelocity, acceleration,\nrolling mean / std",
         INHERIT, "#F4F4F4")
     # --- contributed here --------------------------------------------------
-    box(41.5, 22, 20, 15, "CQR quantile heads",
-        "$\\hat q_{\\alpha/2},\\ \\hat q_{0.5},\\ \\hat q_{1-\\alpha/2}$\n"
-        "gradient-boosted trees\npinball loss", NEW, "#EAF2F8")
-    box(64.5, 22, 35, 15, "Treatment A — cap-aware routing",
+    box(41.5, 22, 20, 15, "quantile heads",
+        "CQR heads (label T1)\nlower-bound head (T2)\n"
+        "gradient-boosted trees", NEW, "#EAF2F8")
+    box(64.5, 22, 35, 15, "Treatment A routing (heuristic)",
         "stage-1 RF: $p_{\\mathrm{cens}}$ = P(censored)\n"
         "$p\\!\\geq\\!0.9 \\rightarrow [\\tau,\\tau]$   "
         "$p\\!\\leq\\!0.1 \\rightarrow$ CQR interval\n"
@@ -219,11 +221,11 @@ def f0():
     box(41.5, 3, 20, 14, "conformal calibration",
         "one trajectory per\ncalibration lightpath\n$\\hat q$ = "
         "$\\lceil (n{+}1)(1{-}\\alpha)\\rceil$-th score", NEW, "#EAF2F8")
-    box(64.5, 3, 16.5, 14, "certified gate",
+    box(64.5, 3, 16.5, 14, "risk-controlled gate",
         "$\\hat\\lambda$ from LTT / CRC\nalarm when $g(x_t) < \\hat\\lambda$\n"
         "for 3 consecutive polls", NEW, "#EAF2F8")
     box(84, 3, 15, 14, "IaC migration",
-        "Git → Kubernetes\n→ Terraform\n6.7 s budget", INHERIT, "#F4F4F4")
+        "Git → Kubernetes\n→ Terraform\n6.7 s reference [1]", INHERIT, "#F4F4F4")
 
     arrow(17.5, 29.5, 20.5, 29.5)
     arrow(38.5, 29.5, 41.5, 29.5)
@@ -235,7 +237,7 @@ def f0():
     ax.add_patch(FancyArrowPatch((41.5, 12), (30, 12), arrowstyle="-|>",
                  mutation_scale=8, linewidth=0.9, color="#444444",
                  linestyle=(0, (3, 2)), zorder=1))
-    ax.text(35.5, 13.2, "valid intervals", ha="center", fontsize=5.9,
+    ax.text(35.5, 13.2, "calibrated intervals", ha="center", fontsize=5.9,
             color="#333333")
 
     ax.add_patch(FancyBboxPatch((0.5, 0.6), 27, 8,
@@ -364,7 +366,9 @@ def f7():
 
 # ---- F2: interval fan on one real EDFA test trajectory -----------------------
 def f2():
-    """F2 (v5): the certification-cost figure. Replaces the v4 fan plot,
+    """F2 (R1): left panel = operating policies on the FMR/miss plane over the
+    25 repeated resplits (results/r1_ed). Earlier (v5) docstring follows.
+    F2 (v5): the certification-cost figure. Replaces the v4 fan plot,
     whose premise (a guaranteed lead-time region clearing the budget) died
     with the grouped split.
 
@@ -375,7 +379,7 @@ def f2():
     lightpath length, colored by class (368x between/within separation).
     Fingerprint data cached to figs/data/fingerprint.json (deterministic
     groupby over the raw benchmark; no model involved)."""
-    e10, e14 = load("e1.10"), load("e1.14")
+    ed = load("r1_ed")["across_resplits"]
     cache = DATA / "fingerprint.json"
     if not cache.exists():
         from common.data_loader import load_real
@@ -391,52 +395,24 @@ def f2():
     K = np.asarray(d["class"])
 
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.0, 3.2))
-    # ---- left: miss/lead plane, both semantics ----------------------------
-    mk = {0.01: "s", 0.05: "o", 0.10: "D"}
-    # LTT drawn larger and UNDER the CRC markers: LTT's alpha=0.10 cells and
-    # CRC's alpha=0.05 cells select identical lambdas (same operating points),
-    # so the pink ring peeking out behind blue shows the coincidence honestly
-    for r in e10["rows"]:
-        if r.get("certifiable"):
-            ax1.scatter(r["miss_rate"], r["lead_mean"], s=95, zorder=3,
-                        marker=mk[r["alpha_risk"]], color=ACCENT,
-                        edgecolor="white", lw=0.5)
-    for r in e14["rows"]:
-        if r.get("certifiable"):
-            ax1.scatter(r["miss_rate"], r["lead_mean"], s=34, zorder=4,
-                        marker=mk[r["alpha_risk"]], color=CLS["edfa"],
-                        edgecolor="white", lw=0.4)
-    fr = e14["fixed_rule_reference"]
-    ax1.scatter(fr["miss_rate"], fr["lead_mean"], s=90, marker="X",
-                color="#000000", zorder=5)
-    ax1.annotate("fixed 60-s rule\n(uncertified)",
-                 (fr["miss_rate"], fr["lead_mean"]),
-                 textcoords="offset points", xytext=(8, -18), fontsize=6.8)
-    ax1.annotate("CRC α=0.10 gates:\nmiss = fixed rule,\nlonger lead",
-                 xy=(0.135, 79.4), xytext=(0.32, 95), fontsize=6.8,
-                 arrowprops=dict(arrowstyle="->", lw=0.7))
-    ax1.annotate("LTT cells:\nmiss ≥ 0.305", xy=(0.305, 29.0),
-                 xytext=(0.46, 45), fontsize=6.8,
-                 arrowprops=dict(arrowstyle="->", lw=0.7))
-    from matplotlib.lines import Line2D
-    handles = [
-        Line2D([], [], ls="none", marker="o", color=ACCENT,
-               label="LTT (high-probability)"),
-        Line2D([], [], ls="none", marker="o", color=CLS["edfa"],
-               label="CRC (expectation)"),
-        Line2D([], [], ls="none", marker="s", color="#777777", label="α=0.01"),
-        Line2D([], [], ls="none", marker="o", color="#777777", label="α=0.05"),
-        Line2D([], [], ls="none", marker="D", color="#777777", label="α=0.10"),
-    ]
-    ax1.legend(handles=handles, fontsize=6.3, frameon=False, loc="upper right",
-               ncol=1, borderaxespad=0.2)
-    ax1.set_xlabel("miss rate (test)")
-    ax1.set_ylabel("mean lead time (s, test)")
-    ax1.set_xlim(0.05, 1.0); ax1.set_ylim(0, 115)
+    # ---- left (R1): policies on the FMR/miss plane, 25 repeated resplits ----
+    pol = [("fixed 60-s rule", "routed_mid|fixed60|-", "#000000", "X"),
+           ("LTT α=0.10 = tuned FMR≤0.05 (q50)", "q50|ltt|0.1", ACCENT, "o"),
+           ("LTT α=0.10, RF score", "rf|ltt|0.1", ACCENT, "s"),
+           ("CRC α=0.10 (q25)", "q25|crc|0.1", CLS["edfa"], "o"),
+           ("CRC α=0.10, RF score", "rf|crc|0.1", CLS["edfa"], "s"),
+           ("tuned FMR≤0.10 (routed mid)", "routed_mid|tuned|0.1", "#777777", "D")]
+    for lab, k, col, m in pol:
+        fx, my = ed[k]["fmr_lp"], ed[k]["miss_rate"]
+        ax1.errorbar(fx["median"], my["median"],
+                     xerr=[[fx["median"] - fx["p5_p95"][0]], [fx["p5_p95"][1] - fx["median"]]],
+                     yerr=[[my["median"] - my["p5_p95"][0]], [my["p5_p95"][1] - my["median"]]],
+                     fmt=m, color=col, ms=6, capsize=2, lw=0.8, label=lab, zorder=3)
+    ax1.set_xlabel("lightpath false-migration rate (test)")
+    ax1.set_ylabel("miss rate (test)")
     ax1.grid(alpha=0.3, lw=0.5)
-    ax1.set_title("certified gates: two guarantee semantics", fontsize=8.5)
-    # (caption in main.tex states the LTT result as domination, not as
-    #  unusability — see the pre-submission edit-2 sweep, 2026-08-25)
+    ax1.legend(fontsize=6.0, frameon=False, loc="upper right")
+    ax1.set_title("policies: median [5th, 95th pct], 25 resplits", fontsize=8.5)
     # ---- right: the recurrence fingerprint --------------------------------
     # no-failure/ECL/EDFA siblings coincide to <= 0.04 dB, so their points
     # overlay into one curve — that IS the finding; annotate it rather than
