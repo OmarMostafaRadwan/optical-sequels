@@ -1,0 +1,308 @@
+{
+ "item": "E-E repeated-resplit statistics",
+ "descriptive_over_25_resplits": {
+  "crc_a010_fmr_mean_over_q": {
+   "n": 25,
+   "median": 0.11037527593818985,
+   "iqr": [
+    0.08609271523178808,
+    0.13245033112582782
+   ],
+   "p5_p95": [
+    0.059602649006622516,
+    0.1443708609271523
+   ],
+   "mean": 0.10772626931567329,
+   "min": 0.05518763796909493,
+   "max": 0.16777041942604856,
+   "J": 25,
+   "sd": 0.029160805328085883,
+   "naive_t_interval": [
+    0.09568928048116304,
+    0.11976325815018354
+   ],
+   "nadeau_bengio_interval": [
+    0.07533878425986548,
+    0.1401137543714811
+   ],
+   "label": "variability over repeated resplits of one fixed pool of 756 lightpaths; NOT sampling uncertainty across independently collected networks"
+  },
+  "crc_a010_miss_mean_over_q": {
+   "n": 25,
+   "median": 0.09882747068676717,
+   "iqr": [
+    0.08417508417508418,
+    0.12832550860719874
+   ],
+   "p5_p95": [
+    0.0715219421101774,
+    0.14857404500261642
+   ],
+   "mean": 0.10469811483856548,
+   "min": 0.05699481865284974,
+   "max": 0.15463917525773196,
+   "J": 25,
+   "sd": 0.02761495180492564,
+   "naive_t_interval": [
+    0.09329922297664282,
+    0.11609700670048813
+   ],
+   "nadeau_bengio_interval": [
+    0.074027533939434,
+    0.13536869573769694
+   ],
+   "label": "variability over repeated resplits of one fixed pool of 756 lightpaths; NOT sampling uncertainty across independently collected networks"
+  },
+  "crc_a010_lead_mean_over_q": {
+   "n": 25,
+   "median": 63.20862341037779,
+   "iqr": [
+    52.33515255990576,
+    71.72527472527473
+   ],
+   "p5_p95": [
+    47.462885459079004,
+    87.56318026395677
+   ],
+   "mean": 63.528671286394356,
+   "min": 36.00375102101802,
+   "max": 90.48359240069084,
+   "J": 25,
+   "sd": 13.052954323763522,
+   "naive_t_interval": [
+    58.14067655563199,
+    68.91666601715673
+   ],
+   "nadeau_bengio_interval": [
+    49.03139117568821,
+    78.0259513971005
+   ],
+   "label": "variability over repeated resplits of one fixed pool of 756 lightpaths; NOT sampling uncertainty across independently collected networks"
+  },
+  "ltt_best_certified_miss_oracle": {
+   "n": 25,
+   "median": 0.1407035175879397,
+   "iqr": [
+    0.1116751269035533,
+    0.16346153846153846
+   ],
+   "p5_p95": [
+    0.09147642976788706,
+    0.24788226848528344
+   ],
+   "mean": 0.14964321870990108,
+   "min": 0.06735751295336788,
+   "max": 0.305,
+   "J": 25,
+   "sd": 0.052817486279803844,
+   "naive_t_interval": [
+    0.12784123191756205,
+    0.1714452055022401
+   ],
+   "nadeau_bengio_interval": [
+    0.09098141124860601,
+    0.20830502617119614
+   ],
+   "label": "variability over repeated resplits of one fixed pool of 756 lightpaths; NOT sampling uncertainty across independently collected networks"
+  },
+  "fixed_miss": {
+   "n": 25,
+   "median": 0.09693877551020408,
+   "iqr": [
+    0.08173076923076923,
+    0.12562814070351758
+   ],
+   "p5_p95": [
+    0.0740519558077038,
+    0.14340393905611296
+   ],
+   "mean": 0.10331000415109674,
+   "min": 0.05699481865284974,
+   "max": 0.14948453608247422,
+   "J": 25,
+   "sd": 0.025845113842989965,
+   "naive_t_interval": [
+    0.09264166549396484,
+    0.11397834280822865
+   ],
+   "nadeau_bengio_interval": [
+    0.07460509600683207,
+    0.13201491229536141
+   ],
+   "label": "variability over repeated resplits of one fixed pool of 756 lightpaths; NOT sampling uncertainty across independently collected networks"
+  },
+  "fixed_fmr_lp": {
+   "n": 25,
+   "median": 0.09933774834437085,
+   "iqr": [
+    0.08609271523178808,
+    0.10596026490066225
+   ],
+   "p5_p95": [
+    0.07417218543046357,
+    0.11788079470198673
+   ],
+   "mean": 0.09774834437086093,
+   "min": 0.06622516556291391,
+   "max": 0.16556291390728478,
+   "J": 25,
+   "sd": 0.01904861104177009,
+   "naive_t_interval": [
+    0.08988546418483673,
+    0.10561122455688512
+   ],
+   "nadeau_bengio_interval": [
+    0.07659198059736015,
+    0.1189047081443617
+   ],
+   "label": "variability over repeated resplits of one fixed pool of 756 lightpaths; NOT sampling uncertainty across independently collected networks"
+  },
+  "fixed_lead": {
+   "n": 25,
+   "median": 57.30978260869565,
+   "iqr": [
+    54.59444444444444,
+    59.70949720670391
+   ],
+   "p5_p95": [
+    53.44664224664225,
+    61.830777826059965
+   ],
+   "mean": 57.18929954933279,
+   "min": 52.011049723756905,
+   "max": 62.47802197802198,
+   "J": 25,
+   "sd": 3.0281223325648976,
+   "naive_t_interval": [
+    55.93935208400991,
+    58.43924701465566
+   ],
+   "nadeau_bengio_interval": [
+    53.826111678158135,
+    60.55248742050744
+   ],
+   "label": "variability over repeated resplits of one fixed pool of 756 lightpaths; NOT sampling uncertainty across independently collected networks"
+  }
+ },
+ "variance_components": {
+  "crc_a010_fmr_mean_over_q": {
+   "sd_resplit": 0.029160805328085883,
+   "sd_model_seed_split42": 0.0012091005684440714,
+   "n_model_seeds": 5,
+   "model_seed_values": [
+    0.1390728476821192,
+    0.13907284768211922,
+    0.1390728476821192,
+    0.1368653421633554,
+    0.1368653421633554
+   ],
+   "sd_test_lightpath_bootstrap_split42": 0.02859640113699145
+  },
+  "crc_a010_miss_mean_over_q": {
+   "sd_resplit": 0.02761495180492564,
+   "sd_model_seed_split42": 0.0,
+   "n_model_seeds": 5,
+   "model_seed_values": [
+    0.135,
+    0.135,
+    0.135,
+    0.135,
+    0.135
+   ],
+   "sd_test_lightpath_bootstrap_split42": 0.028687087994296975
+  },
+  "fixed_fmr_lp": {
+   "sd_resplit": 0.01904861104177009,
+   "sd_model_seed_split42": 0.002961679440397069,
+   "n_model_seeds": 5,
+   "model_seed_values": [
+    0.11258278145695365,
+    0.11258278145695365,
+    0.11920529801324503,
+    0.11258278145695365,
+    0.11258278145695365
+   ],
+   "sd_test_lightpath_bootstrap_split42": 0.025748574665122044
+  },
+  "fixed_miss": {
+   "sd_resplit": 0.025845113842989965,
+   "sd_model_seed_split42": 0.0022360679774997916,
+   "n_model_seeds": 5,
+   "model_seed_values": [
+    0.135,
+    0.135,
+    0.135,
+    0.14,
+    0.135
+   ],
+   "sd_test_lightpath_bootstrap_split42": 0.028687087994296975
+  }
+ },
+ "p_values": "REMOVED from the manuscript (decision R1): the 25 resplits share lightpaths, so Wilcoxon and t-tests treating them as independent overstate precision; the Nadeau-Bengio corrected interval is reported where an interval is kept",
+ "exceedances_crc_a010": {
+  "n_gate_quantile_x_resplit_above_0.10": 43,
+  "denominator": 75,
+  "per_resplit_count_of_3_gates": [
+   3,
+   3,
+   3,
+   0,
+   0,
+   3,
+   3,
+   3,
+   0,
+   3,
+   0,
+   0,
+   3,
+   0,
+   0,
+   3,
+   2,
+   3,
+   0,
+   0,
+   3,
+   0,
+   3,
+   3,
+   2
+  ],
+  "n_resplits_with_any_gate_above": 15,
+  "n_resplits_with_all_3_above": 13,
+  "n_resplits_mean_over_q_above": 15
+ },
+ "split": "lightpath-grouped (make_split_grouped), seeds 42-66",
+ "split_seeds": [
+  42,
+  43,
+  44,
+  45,
+  46,
+  47,
+  48,
+  49,
+  50,
+  51,
+  52,
+  53,
+  54,
+  55,
+  56,
+  57,
+  58,
+  59,
+  60,
+  61,
+  62,
+  63,
+  64,
+  65,
+  66
+ ],
+ "model_seed": 0,
+ "protocol": "E1.15 per_seed rows (frozen) + R1 caches for model seeds 1-4 at split 42 and lightpath bootstrap at split 42",
+ "git_commit": "6078f95a23ef851e8f1bc2653809dfdba7a2dd4b",
+ "data": "REAL"
+}

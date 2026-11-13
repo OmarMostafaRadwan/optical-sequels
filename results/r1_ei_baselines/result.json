@@ -1,0 +1,399 @@
+{
+ "item": "E-I follow-up: origin of [1]'s ~440 s heuristic MAEs",
+ "published_summary_csv": {
+  "Simple Threshold": 441.7021484375,
+  "Linear Extrapolation": 438.108154296875,
+  "Moving Average": 436.8357849121094
+ },
+ "predecessor_artifacts_available_this_run": true,
+ "verbatim_check": {
+  "simple_threshold_predict": "identical source text",
+  "linear_extrap_predict": "identical source text",
+  "moving_avg_predict": "identical source text",
+  "sha256_03_train_and_evaluate_real.py": "08a6387c3f3fe85c92d9816b1331443772eff80b49352c20aa1c9960cebc556f"
+ },
+ "predecessor_ttf_cap_txt": 900.0,
+ "step_a_original_code_on_predecessor_test": {
+  "Simple Threshold": {
+   "mae": 441.7021484375,
+   "published": 441.7021484375,
+   "reproduced": true
+  },
+  "Linear Extrapolation": {
+   "mae": 438.1082458496094,
+   "published": 438.108154296875,
+   "reproduced": true
+  },
+  "Moving Average": {
+   "mae": 436.83575439453125,
+   "published": 436.8357849121094,
+   "reproduced": true
+  }
+ },
+ "step_b_predecessor_saved_test": {
+  "target_cap_900": {
+   "n_samples": 537560,
+   "frac_censored": 0.6374172185430463,
+   "rows": {
+    "Simple Threshold (fallback cap 300)": {
+     "mae_all": 441.702136584676,
+     "mae_approaching": 156.26691823048833,
+     "mae_per_trajectory": 441.70213658467594
+    },
+    "Linear Extrapolation (fallback cap 300)": {
+     "mae_all": 438.1082353789314,
+     "mae_approaching": 146.7136877227322,
+     "mae_per_trajectory": 438.1082353789314
+    },
+    "Moving Average (fallback cap 300)": {
+     "mae_all": 436.8357485311211,
+     "mae_approaching": 142.06909549908764,
+     "mae_per_trajectory": 436.8357485311211
+    },
+    "Simple Threshold (fallback cap 900)": {
+     "mae_all": 169.8184991463865,
+     "mae_approaching": 421.8512835763744,
+     "mae_per_trajectory": 169.8184991463865
+    },
+    "Linear Extrapolation (fallback cap 900)": {
+     "mae_all": 160.13524002496757,
+     "mae_approaching": 381.4910228316434,
+     "mae_per_trajectory": 160.13524002496754
+    },
+    "Moving Average (fallback cap 900)": {
+     "mae_all": 157.2293399526883,
+     "mae_approaching": 367.0453920410012,
+     "mae_per_trajectory": 157.22933995268826
+    },
+    "constant 900": {
+     "mae_all": 268.0400699456805,
+     "mae_approaching": 739.2520650556667,
+     "mae_per_trajectory": 268.0400699456805
+    },
+    "constant 300": {
+     "mae_all": 468.4116712553017,
+     "mae_approaching": 237.0805910420194,
+     "mae_per_trajectory": 468.41167125530177
+    }
+   }
+  },
+  "target_cap_300": {
+   "n_samples": 537560,
+   "frac_censored": 0.7250483666939505,
+   "rows": {
+    "Simple Threshold (fallback cap 300)": {
+     "mae_all": 41.51633592986537,
+     "mae_approaching": 132.58804177533452,
+     "mae_per_trajectory": 41.51633592986537
+    },
+    "Linear Extrapolation (fallback cap 300)": {
+     "mae_all": 37.92243472412078,
+     "mae_approaching": 120.75889010055884,
+     "mae_per_trajectory": 37.92243472412078
+    },
+    "Moving Average (fallback cap 300)": {
+     "mae_all": 36.649947876310506,
+     "mae_approaching": 115.09747125402079,
+     "mae_per_trajectory": 36.649947876310506
+    },
+    "Simple Threshold (fallback cap 900)": {
+     "mae_all": 535.4507637963636,
+     "mae_approaching": 439.4199790861657,
+     "mae_per_trajectory": 535.4507637963636
+    },
+    "Linear Extrapolation (fallback cap 900)": {
+     "mae_all": 514.1813178960169,
+     "mae_approaching": 396.6265225654843,
+     "mae_per_trajectory": 514.181317896017
+    },
+    "Moving Average (fallback cap 900)": {
+     "mae_all": 508.90088077146936,
+     "mae_approaching": 375.48427361408693,
+     "mae_per_trajectory": 508.9008807714694
+    },
+    "constant 900": {
+     "mae_all": 668.2258706004911,
+     "mae_approaching": 848.1377170964054,
+     "mae_per_trajectory": 668.2258706004911
+    },
+    "constant 300": {
+     "mae_all": 68.2258706004911,
+     "mae_approaching": 248.13771709640534,
+     "mae_per_trajectory": 68.2258706004911
+    }
+   }
+  }
+ },
+ "step_b_old_split": {
+  "target_cap_900": {
+   "n_samples": 537560,
+   "frac_censored": 0.6589403973509934,
+   "rows": {
+    "Simple Threshold (fallback cap 300)": {
+     "mae_all": 454.11000175731044,
+     "mae_approaching": 160.9251275117171,
+     "mae_per_trajectory": 454.1100017573104
+    },
+    "Linear Extrapolation (fallback cap 300)": {
+     "mae_all": 450.44561887006824,
+     "mae_approaching": 151.5531691440686,
+     "mae_per_trajectory": 450.4456188700683
+    },
+    "Moving Average (fallback cap 300)": {
+     "mae_all": 449.7723760185403,
+     "mae_approaching": 147.15345350293475,
+     "mae_per_trajectory": 449.7723760185403
+    },
+    "Simple Threshold (fallback cap 900)": {
+     "mae_all": 165.78028540078188,
+     "mae_approaching": 419.2124325992047,
+     "mae_per_trajectory": 165.78028540078185
+    },
+    "Linear Extrapolation (fallback cap 900)": {
+     "mae_all": 158.1011275319806,
+     "mae_approaching": 379.2361379295565,
+     "mae_per_trajectory": 158.1011275319806
+    },
+    "Moving Average (fallback cap 900)": {
+     "mae_all": 156.05884769883863,
+     "mae_approaching": 365.4714033116957,
+     "mae_per_trajectory": 156.05884769883866
+    },
+    "constant 900": {
+     "mae_all": 246.285069573629,
+     "mae_approaching": 722.1173884586015,
+     "mae_per_trajectory": 246.285069573629
+    },
+    "constant 300": {
+     "mae_all": 475.90943150532036,
+     "mae_approaching": 236.16163412239555,
+     "mae_per_trajectory": 475.90943150532036
+    }
+   }
+  },
+  "target_cap_300": {
+   "n_samples": 537560,
+   "frac_censored": 0.7514565815908921,
+   "rows": {
+    "Simple Threshold (fallback cap 300)": {
+     "mae_all": 39.297820791464716,
+     "mae_approaching": 132.32831274361533,
+     "mae_per_trajectory": 39.297820791464716
+    },
+    "Linear Extrapolation (fallback cap 300)": {
+     "mae_all": 35.63343790422257,
+     "mae_approaching": 120.2763515349287,
+     "mae_per_trajectory": 35.63343790422257
+    },
+    "Moving Average (fallback cap 300)": {
+     "mae_all": 34.960195052694615,
+     "mae_approaching": 114.78427587642746,
+     "mae_per_trajectory": 34.960195052694615
+    },
+    "Simple Threshold (fallback cap 900)": {
+     "mae_all": 536.1553686032491,
+     "mae_approaching": 440.7995241111074,
+     "mae_per_trajectory": 536.1553686032493
+    },
+    "Linear Extrapolation (fallback cap 900)": {
+     "mae_all": 514.0769297538175,
+     "mae_approaching": 397.4273892220315,
+     "mae_per_trajectory": 514.0769297538174
+    },
+    "Moving Average (fallback cap 900)": {
+     "mae_all": 509.98378999407004,
+     "mae_approaching": 376.4262185278592,
+     "mae_per_trajectory": 509.9837899940701
+    },
+    "constant 900": {
+     "mae_all": 661.0972505394747,
+     "mae_approaching": 845.8212369112397,
+     "mae_per_trajectory": 661.0972505394747
+    },
+    "constant 300": {
+     "mae_all": 61.097250539474665,
+     "mae_approaching": 245.82123691123968,
+     "mae_per_trajectory": 61.097250539474665
+    }
+   }
+  }
+ },
+ "grouped_split_seed42": {
+  "target_cap_900": {
+   "n_samples": 537560,
+   "frac_censored": 0.6688741721854304,
+   "rows": {
+    "Simple Threshold (fallback cap 300)": {
+     "mae_all": 455.70938271812537,
+     "mae_approaching": 151.37202319747837,
+     "mae_per_trajectory": 455.7093827181254
+    },
+    "Linear Extrapolation (fallback cap 300)": {
+     "mae_all": 451.5496336877644,
+     "mae_approaching": 140.6984892280481,
+     "mae_per_trajectory": 451.5496336877645
+    },
+    "Moving Average (fallback cap 300)": {
+     "mae_all": 451.1616444436951,
+     "mae_approaching": 136.34332276927287,
+     "mae_per_trajectory": 451.1616444436951
+    },
+    "Simple Threshold (fallback cap 900)": {
+     "mae_all": 163.75959325240004,
+     "mae_approaching": 418.4720144672222,
+     "mae_per_trajectory": 163.75959325240004
+    },
+    "Linear Extrapolation (fallback cap 900)": {
+     "mae_all": 154.76126400604798,
+     "mae_approaching": 376.361824419239,
+     "mae_per_trajectory": 154.76126400604798
+    },
+    "Moving Average (fallback cap 900)": {
+     "mae_all": 154.19278327253383,
+     "mae_approaching": 362.8760455424498,
+     "mae_per_trajectory": 154.1927832725338
+    },
+    "RF point prediction (model seed 0)": {
+     "mae_all": 84.94621622932226,
+     "mae_approaching": 90.2612101259369,
+     "mae_per_trajectory": 84.94621622932227
+    },
+    "constant 900": {
+     "mae_all": 251.83806644839646,
+     "mae_approaching": 760.5509606741573,
+     "mae_per_trajectory": 251.83806644839643
+    },
+    "constant 300": {
+     "mae_all": 481.73226988615227,
+     "mae_approaching": 242.83145505617978,
+     "mae_per_trajectory": 481.73226988615215
+    }
+   }
+  },
+  "target_cap_300": {
+   "n_samples": 537560,
+   "frac_censored": 0.7379008854825508,
+   "rows": {
+    "Simple Threshold (fallback cap 300)": {
+     "mae_all": 40.76228099924749,
+     "mae_approaching": 132.1665247534552,
+     "mae_per_trajectory": 40.76228099924749
+    },
+    "Linear Extrapolation (fallback cap 300)": {
+     "mae_all": 36.60253196888657,
+     "mae_approaching": 119.35495943556278,
+     "mae_per_trajectory": 36.60253196888656
+    },
+    "Moving Average (fallback cap 300)": {
+     "mae_all": 36.21454272481717,
+     "mae_approaching": 114.16390563445847,
+     "mae_per_trajectory": 36.21454272481717
+    },
+    "Simple Threshold (fallback cap 900)": {
+     "mae_all": 532.4275226434896,
+     "mae_approaching": 431.28856284005633,
+     "mae_per_trajectory": 532.4275226434897
+    },
+    "Linear Extrapolation (fallback cap 900)": {
+     "mae_all": 511.01411382612343,
+     "mae_approaching": 386.4112433334369,
+     "mae_per_trajectory": 511.01411382612343
+    },
+    "Moving Average (fallback cap 900)": {
+     "mae_all": 505.84382251369755,
+     "mae_approaching": 367.44163221941204,
+     "mae_per_trajectory": 505.84382251369755
+    },
+    "RF point prediction (model seed 0)": {
+     "mae_all": 395.9272075491911,
+     "mae_approaching": 58.82684484974929,
+     "mae_per_trajectory": 395.92720754919105
+    },
+    "constant 900": {
+     "mae_all": 666.7851681672744,
+     "mae_approaching": 854.808827913183,
+     "mae_per_trajectory": 666.7851681672744
+    },
+    "constant 300": {
+     "mae_all": 66.78516816727435,
+     "mae_approaching": 254.80882791318297,
+     "mae_per_trajectory": 66.78516816727435
+    }
+   }
+  }
+ },
+ "settings_reproducing_published_within_1pct": [
+  {
+   "scope": "step_b_predecessor_saved_test",
+   "target": "target_cap_900",
+   "row": "Simple Threshold (fallback cap 300)",
+   "metric": "mae_all",
+   "mae": 441.702136584676,
+   "published": 441.7021484375
+  },
+  {
+   "scope": "step_b_predecessor_saved_test",
+   "target": "target_cap_900",
+   "row": "Simple Threshold (fallback cap 300)",
+   "metric": "mae_per_trajectory",
+   "mae": 441.70213658467594,
+   "published": 441.7021484375
+  },
+  {
+   "scope": "step_b_predecessor_saved_test",
+   "target": "target_cap_900",
+   "row": "Linear Extrapolation (fallback cap 300)",
+   "metric": "mae_all",
+   "mae": 438.1082353789314,
+   "published": 438.108154296875
+  },
+  {
+   "scope": "step_b_predecessor_saved_test",
+   "target": "target_cap_900",
+   "row": "Linear Extrapolation (fallback cap 300)",
+   "metric": "mae_per_trajectory",
+   "mae": 438.1082353789314,
+   "published": 438.108154296875
+  },
+  {
+   "scope": "step_b_predecessor_saved_test",
+   "target": "target_cap_900",
+   "row": "Moving Average (fallback cap 300)",
+   "metric": "mae_all",
+   "mae": 436.8357485311211,
+   "published": 436.8357849121094
+  },
+  {
+   "scope": "step_b_predecessor_saved_test",
+   "target": "target_cap_900",
+   "row": "Moving Average (fallback cap 300)",
+   "metric": "mae_per_trajectory",
+   "mae": 436.8357485311211,
+   "published": 436.8357849121094
+  },
+  {
+   "scope": "step_b_predecessor_saved_test",
+   "target": "target_cap_300",
+   "row": "Simple Threshold (fallback cap 900)",
+   "metric": "mae_approaching",
+   "mae": 439.4199790861657,
+   "published": 441.7021484375
+  },
+  {
+   "scope": "step_b_old_split",
+   "target": "target_cap_300",
+   "row": "Simple Threshold (fallback cap 900)",
+   "metric": "mae_approaching",
+   "mae": 440.7995241111074,
+   "published": 441.7021484375
+  }
+ ],
+ "split": "lightpath-grouped (make_split_grouped), seeds 42",
+ "split_seeds": [
+  42
+ ],
+ "model_seed": 0,
+ "protocol": "training-free; [1]'s original baseline functions (verbatim) on [1]'s saved test arrays, this repo's old split and grouped split",
+ "git_commit": "6078f95a23ef851e8f1bc2653809dfdba7a2dd4b",
+ "data": "REAL"
+}

@@ -1,0 +1,37 @@
+{
+ "n_trajectories": 3024,
+ "n_quadruples": 756,
+ "quadruple_classes_distinct": 756,
+ "quadruple_length_max_abs_diff_km": 0.0,
+ "quadruples_with_identical_length": 756,
+ "n_unique_lengths": 360,
+ "length_min_km": 218.0,
+ "length_max_km": 5051.0,
+ "spearman_length_baseline_by_class": {
+  "no_failure": -0.9989328199003278,
+  "ecl": -0.9989388743501895,
+  "edfa": -0.9988850230736674,
+  "nli": -0.9856839061497811
+ },
+ "pearson_r2_length_baseline_pooled": 0.8262348576469077,
+ "within_trajectory_early_noise_db": 0.007179723885251665,
+ "between_trajectory_baseline_sd_db": 2.6422706319626728,
+ "between_over_within_ratio": 368.01841884063697,
+ "sibling_baseline_diff_db": {
+  "ecl_minus_no_failure_mean_abs": 0.001204915341632082,
+  "edfa_minus_no_failure_mean_abs": 0.04079048140257781,
+  "nli_minus_no_failure_mean": -1.5566528400738933
+ },
+ "trajectory_split_frac_test_with_sibling_in_train": 0.9403973509933775,
+ "trajectory_split_stable_val_trajectories": 302,
+ "grouped_split_val_lightpaths_with_stable_sibling": 112,
+ "grouped_split_val_lightpaths": 113,
+ "split": "lightpath-grouped (make_split_grouped), seeds 42",
+ "split_seeds": [
+  42
+ ],
+ "model_seed": 0,
+ "protocol": "raw benchmark; trajectory-level split splits/split_seed42.json (bridge) and grouped split splits/split_grouped_seed42.json",
+ "git_commit": "6078f95a23ef851e8f1bc2653809dfdba7a2dd4b",
+ "data": "REAL"
+}

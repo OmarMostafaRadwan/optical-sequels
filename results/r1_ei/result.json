@@ -1,0 +1,78 @@
+{
+ "item": "E-I heuristic baselines on the grouped test split",
+ "spec": "[1] Sec. III-F heuristic baselines, implemented literally from the\n    prose (no tuning; parameters not stated in [1] fixed here a priori):\n      simple threshold : rate = (x_t - x_{t-5})/5; if x_t < 20 dB and\n                         rate < 0, TTF = (x_t - 15)/(-rate), else tau\n      linear extrap.   : least-squares slope over x_{t-10..t}; TTF to 15 dB\n                         from the fitted value at t if slope < 0, else tau\n      moving average   : EWMA (span 10, adjust=False) of inter-sample\n                         differences; TTF = (x_t - 15)/(-ewma) if ewma < 0\n    All clipped to [0, tau]; x_t < 15 dB -> 0. Returned for t >= 10, the\n    same rows the regression target uses.",
+ "comparability_gate": {
+  "moving_average_ewma": {
+   "reproduced_old_split": 95.41961879959197,
+   "published": 436.84,
+   "rel_diff": -0.7815684946442817,
+   "within_10pct": false
+  },
+  "linear_extrapolation": {
+   "reproduced_old_split": 103.06666682533731,
+   "published": 438.11,
+   "rel_diff": -0.7647470570739374,
+   "within_10pct": false
+  },
+  "simple_threshold": {
+   "reproduced_old_split": 104.54789331952564,
+   "published": 441.7,
+   "rel_diff": -0.7633056524348525,
+   "within_10pct": false
+  }
+ },
+ "gate_passed_all": false,
+ "measured": {
+  "old_split_bridge": {
+   "moving_average_ewma": {
+    "mae": 95.41961879959197
+   },
+   "linear_extrapolation": {
+    "mae": 103.06666682533731
+   },
+   "simple_threshold": {
+    "mae": 104.54789331952564
+   }
+  },
+  "grouped": {
+   "moving_average_ewma": {
+    "mae": 86.65161678915773
+   },
+   "linear_extrapolation": {
+    "mae": 92.38020496312097
+   },
+   "simple_threshold": {
+    "mae": 93.50307624161535
+   }
+  }
+ },
+ "ratios": {
+  "moving_average_ewma": {
+   "grouped_mae": 86.65161678915773,
+   "rf_grouped_mae": 84.94553837534153,
+   "ratio_measured": 1.0200843793146346,
+   "ratio_old_split_measured": 1.2226406203849849
+  },
+  "linear_extrapolation": {
+   "grouped_mae": 92.38020496312097,
+   "rf_grouped_mae": 84.94553837534153,
+   "ratio_measured": 1.0875227437482182,
+   "ratio_old_split_measured": 1.320624574418042
+  },
+  "simple_threshold": {
+   "grouped_mae": 93.50307624161535,
+   "rf_grouped_mae": 84.94553837534153,
+   "ratio_measured": 1.1007414636477004,
+   "ratio_old_split_measured": 1.3396039803574926
+  }
+ },
+ "decision_rule": "ratio is reported only for baselines whose old-split re-implementation lands within +-10% of [1]'s published MAE; otherwise the inherited ratio is removed",
+ "split": "lightpath-grouped (make_split_grouped), seeds 42",
+ "split_seeds": [
+  42
+ ],
+ "model_seed": 0,
+ "protocol": "training-free; old split = comparability bridge only",
+ "git_commit": "6078f95a23ef851e8f1bc2653809dfdba7a2dd4b",
+ "data": "REAL"
+}

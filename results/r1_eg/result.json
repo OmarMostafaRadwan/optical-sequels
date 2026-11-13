@@ -1,0 +1,310 @@
+{
+ "item": "E-G Mondrian without oracle class",
+ "classifier": "new RF failure-type classifier (150 trees, depth 12, min leaf 4, seed 0 \u2014 [1]'s RF hyper-parameters; [1] itself has no failure-type classifier), trained on the training partition, features only",
+ "bins": "per-sample predicted class (argmax); per bin, one calibration trajectory per validation lightpath among siblings with >= 1 sample in the bin (seeded pick), score = max over that trajectory's in-bin samples",
+ "guarantee": "per predicted bin, P(all in-bin samples of a test trajectory covered) >= 0.90 under lightpath exchangeability; the bin is a function of features only",
+ "qhat_by_predicted_bin": {
+  "no_failure": 49.126800537109375,
+  "ecl": 64.01234436035156,
+  "edfa": 41.03416442871094,
+  "nli": 69.78582763671875
+ },
+ "n_cal_by_bin": {
+  "no_failure": 113,
+  "ecl": 113,
+  "edfa": 113,
+  "nli": 113
+ },
+ "qhat_oracle": {
+  "no_failure": 0.0,
+  "ecl": 0.0,
+  "edfa": 88.24612426757812,
+  "nli": 95.23886108398438
+ },
+ "confusion_test_samples_rows_true_cols_pred": [
+  [
+   70919,
+   49752,
+   4876,
+   8843
+  ],
+  [
+   71017,
+   49746,
+   4708,
+   8919
+  ],
+  [
+   11490,
+   10008,
+   101167,
+   11725
+  ],
+  [
+   17086,
+   14821,
+   13498,
+   88985
+  ]
+ ],
+ "class_order": [
+  "no_failure",
+  "ecl",
+  "edfa",
+  "nli"
+ ],
+ "val_sample_accuracy": 0.5808864472506712,
+ "test_sample_accuracy": 0.5781996428305678,
+ "predicted_class_operational": {
+  "bin_pred_no_failure": {
+   "n_samples": 170512,
+   "n_trajectories": 544,
+   "n_lightpaths": 149,
+   "coverage": 0.9864525663882894,
+   "all_timestep_traj_coverage": 0.9338235294117647,
+   "coverage_ci95_lightpath_clustered": [
+    0.979184405433377,
+    0.9922778592323571
+   ],
+   "mean_width": 394.5599653090189,
+   "median_width": 415.2944030761719,
+   "lower_bound_median": 484.7055969238281,
+   "frac_lower_bound_gt_budget": 0.9660258515529698
+  },
+  "true_no_failure": {
+   "n_samples": 134390,
+   "n_trajectories": 151,
+   "n_lightpaths": 151,
+   "coverage": 1.0,
+   "all_timestep_traj_coverage": 1.0,
+   "coverage_ci95_lightpath_clustered": [
+    1.0,
+    1.0
+   ],
+   "mean_width": 379.73873971717256,
+   "median_width": 374.7430419921875,
+   "lower_bound_median": 525.2569580078125,
+   "frac_lower_bound_gt_budget": 0.9403824689337005
+  },
+  "bin_pred_ecl": {
+   "n_samples": 124327,
+   "n_trajectories": 539,
+   "n_lightpaths": 147,
+   "coverage": 0.9899539118614621,
+   "all_timestep_traj_coverage": 0.9443413729128015,
+   "coverage_ci95_lightpath_clustered": [
+    0.9846557322796374,
+    0.9944772232544299
+   ],
+   "mean_width": 323.1107461079976,
+   "median_width": 114.19525146484375,
+   "lower_bound_median": 785.8047485351562,
+   "frac_lower_bound_gt_budget": 0.9783956823537928
+  },
+  "true_ecl": {
+   "n_samples": 134390,
+   "n_trajectories": 151,
+   "n_lightpaths": 151,
+   "coverage": 1.0,
+   "all_timestep_traj_coverage": 1.0,
+   "coverage_ci95_lightpath_clustered": [
+    1.0,
+    1.0
+   ],
+   "mean_width": 379.6816980162816,
+   "median_width": 374.7430419921875,
+   "lower_bound_median": 525.2569580078125,
+   "frac_lower_bound_gt_budget": 0.9403601458441848
+  },
+  "bin_pred_edfa": {
+   "n_samples": 124249,
+   "n_trajectories": 596,
+   "n_lightpaths": 151,
+   "coverage": 0.9674926961182786,
+   "all_timestep_traj_coverage": 0.9446308724832215,
+   "coverage_ci95_lightpath_clustered": [
+    0.9463230487065146,
+    0.9848530643325893
+   ],
+   "mean_width": 563.3042489244251,
+   "median_width": 655.9494781494141,
+   "lower_bound_median": 244.05052185058594,
+   "frac_lower_bound_gt_budget": 0.7145490104548126
+  },
+  "true_edfa": {
+   "n_samples": 134390,
+   "n_trajectories": 151,
+   "n_lightpaths": 151,
+   "coverage": 0.9663591041000075,
+   "all_timestep_traj_coverage": 0.8874172185430463,
+   "coverage_ci95_lightpath_clustered": [
+    0.9429637621846864,
+    0.9860635091896718
+   ],
+   "mean_width": 560.3128104302365,
+   "median_width": 655.9494781494141,
+   "lower_bound_median": 244.05052185058594,
+   "frac_lower_bound_gt_budget": 0.7220105662623707
+  },
+  "bin_pred_nli": {
+   "n_samples": 118472,
+   "n_trajectories": 351,
+   "n_lightpaths": 151,
+   "coverage": 0.9952562630832602,
+   "all_timestep_traj_coverage": 0.9202279202279202,
+   "coverage_ci95_lightpath_clustered": [
+    0.991936599385271,
+    0.9977816047054338
+   ],
+   "mean_width": 825.898654301811,
+   "median_width": 900.0,
+   "lower_bound_median": 0.0,
+   "frac_lower_bound_gt_budget": 0.25747011952191234
+  },
+  "true_nli": {
+   "n_samples": 134390,
+   "n_trajectories": 151,
+   "n_lightpaths": 151,
+   "coverage": 0.9729220924175906,
+   "all_timestep_traj_coverage": 0.8675496688741722,
+   "coverage_ci95_lightpath_clustered": [
+    0.9563049706079321,
+    0.9870023811295483
+   ],
+   "mean_width": 728.6665846601467,
+   "median_width": 900.0,
+   "lower_bound_median": 0.0,
+   "frac_lower_bound_gt_budget": 0.41566336781010493
+  },
+  "overall": {
+   "n_samples": 537560,
+   "n_trajectories": 604,
+   "n_lightpaths": 151,
+   "coverage": 0.9848202991293995,
+   "all_timestep_traj_coverage": 0.9387417218543046,
+   "coverage_ci95_lightpath_clustered": [
+    0.9773864312820894,
+    0.9912311648932213
+   ],
+   "mean_width": 512.0999582059593,
+   "median_width": 579.5430908203125,
+   "lower_bound_median": 320.4569091796875,
+   "frac_lower_bound_gt_budget": 0.7546041372125902
+  },
+  "failing_prefailure": {
+   "n_samples": 82004,
+   "n_trajectories": 173,
+   "n_lightpaths": 117,
+   "coverage": 0.9004926588946881,
+   "all_timestep_traj_coverage": 0.7861271676300579,
+   "coverage_ci95_lightpath_clustered": [
+    0.8569332373041949,
+    0.9394242896439609
+   ],
+   "mean_width": 722.7765776088695,
+   "median_width": 782.7731628417969,
+   "lower_bound_median": 117.22683715820312,
+   "frac_lower_bound_gt_budget": 0.7511462855470464
+  }
+ },
+ "oracle_class_diagnostic": {
+  "true_no_failure": {
+   "n_samples": 134390,
+   "n_trajectories": 151,
+   "n_lightpaths": 151,
+   "coverage": 1.0,
+   "all_timestep_traj_coverage": 1.0,
+   "coverage_ci95_lightpath_clustered": [
+    1.0,
+    1.0
+   ],
+   "mean_width": 326.71595798999095,
+   "median_width": 325.6162109375,
+   "lower_bound_median": 574.3837890625,
+   "frac_lower_bound_gt_budget": 0.976300319964283
+  },
+  "true_ecl": {
+   "n_samples": 134390,
+   "n_trajectories": 151,
+   "n_lightpaths": 151,
+   "coverage": 1.0,
+   "all_timestep_traj_coverage": 1.0,
+   "coverage_ci95_lightpath_clustered": [
+    1.0,
+    1.0
+   ],
+   "mean_width": 326.6383809012245,
+   "median_width": 325.6162109375,
+   "lower_bound_median": 574.3837890625,
+   "frac_lower_bound_gt_budget": 0.9767244586650793
+  },
+  "true_edfa": {
+   "n_samples": 134390,
+   "n_trajectories": 151,
+   "n_lightpaths": 151,
+   "coverage": 0.9780787260956917,
+   "all_timestep_traj_coverage": 0.9006622516556292,
+   "coverage_ci95_lightpath_clustered": [
+    0.9599510752288116,
+    0.9928571694322494
+   ],
+   "mean_width": 590.2850917538838,
+   "median_width": 700.2444458007812,
+   "lower_bound_median": 199.75555419921875,
+   "frac_lower_bound_gt_budget": 0.6855867252027681
+  },
+  "true_nli": {
+   "n_samples": 134390,
+   "n_trajectories": 151,
+   "n_lightpaths": 151,
+   "coverage": 0.9843961604286033,
+   "all_timestep_traj_coverage": 0.8940397350993378,
+   "coverage_ci95_lightpath_clustered": [
+    0.9720501897462609,
+    0.9939069127167199
+   ],
+   "mean_width": 744.2437539860308,
+   "median_width": 900.0,
+   "lower_bound_median": 0.0,
+   "frac_lower_bound_gt_budget": 0.3865987052608081
+  },
+  "overall": {
+   "n_samples": 537560,
+   "n_trajectories": 604,
+   "n_lightpaths": 151,
+   "coverage": 0.9906187216310738,
+   "all_timestep_traj_coverage": 0.9486754966887417,
+   "coverage_ci95_lightpath_clustered": [
+    0.9849680500781308,
+    0.99517453865615
+   ],
+   "mean_width": 496.9707961577825,
+   "median_width": 546.9896545410156,
+   "lower_bound_median": 353.0103454589844,
+   "frac_lower_bound_gt_budget": 0.7563025522732346
+  },
+  "failing_prefailure": {
+   "n_samples": 82004,
+   "n_trajectories": 173,
+   "n_lightpaths": 117,
+   "coverage": 0.9385029998536657,
+   "all_timestep_traj_coverage": 0.8208092485549133,
+   "coverage_ci95_lightpath_clustered": [
+    0.9038313908667528,
+    0.9668851031283289
+   ],
+   "mean_width": 750.7646147278273,
+   "median_width": 822.7516021728516,
+   "lower_bound_median": 77.24839782714844,
+   "frac_lower_bound_gt_budget": 0.6608945905077801
+  }
+ },
+ "split": "lightpath-grouped (make_split_grouped), seeds 42",
+ "split_seeds": [
+  42
+ ],
+ "model_seed": 0,
+ "protocol": "seed 42; all-sample CQR heads; alpha 0.10",
+ "git_commit": "6078f95a23ef851e8f1bc2653809dfdba7a2dd4b",
+ "data": "REAL"
+}
