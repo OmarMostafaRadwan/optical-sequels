@@ -20,6 +20,12 @@ ITEMS = {   # label -> LaTeX block
     "tab:variance": "\\input{tables/tab_si_variance}",
     "tab:shift": "\\input{tables/tab_si_shift}",
     "tab:lpbmondrian": "\\input{tables/tab_si_lpbmondrian}",
+    "fig:calibration": ("\\begin{figure}[H]\n\\centering\n"
+                        "\\includegraphics[width=0.5\\textwidth]{F1_calibration_diagonal}\n"
+                        "\\caption{Empirical coverage of the T1 label at nominal 0.90, "
+                        "split 42, all 537{,}560 test samples, with lightpath-clustered "
+                        "95\\% bootstrap intervals.}\n\\label{fig:calibration}\n"
+                        "\\end{figure}"),
     "fig:frontier": ("\\begin{figure}[H]\n\\centering\n"
                      "\\includegraphics[width=0.75\\textwidth]{F5_frontier}\n"
                      "\\caption{LTT-calibrated gates (quantile-head score, split 42) on the "

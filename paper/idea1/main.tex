@@ -34,14 +34,15 @@
 \affil[3]{\orgdiv{Communication systems Engineering Program}, \orgname{Benha National University}}
 
 \abstract{Machine-learning predictors of optical soft failures trigger
-automated traffic migration without a calibrated error statement. We apply
+automated traffic migration without calibrated error statements. We apply
 conformal prediction and conformal risk control to time-to-failure prediction
 and migration gating on a public simulator-derived benchmark of 756
 lightpaths, each instantiated under four failure classes. Because baseline
 OSNR identifies the lightpath (between-lightpath spread 368 times the
 within-trajectory noise), trajectory-level splits place the same lightpaths in
-training and test; a lightpath-grouped split raises the predictor's error by
-8.9\% and reduces the independent calibration units from 302 to 113. For the
+training and test; a lightpath-grouped split raises prediction error by
+8.9\% to 16\%, depending on the trajectory-level split, and cuts
+independent calibration units from 302 to 113. For the
 remaining lifetime under right-censoring, a conformal lower prediction bound
 holds at all time points of a randomly drawn test trajectory with probability
 at least 0.90; this guarantee is marginal and does not extend to failing
@@ -108,8 +109,9 @@ units available for calibrating a risk.
 baseline OSNR separates lightpaths at 368 times the within-trajectory noise;
 under the trajectory-level split of our earlier work, 94.0\% of test
 trajectories have a same-lightpath sibling in training. A lightpath-grouped
-protocol raises the predictor's mean absolute error (MAE) by 8.9\% and reduces
-the independent calibration units for the migration gate from 302 to 113.
+protocol raises the predictor's mean absolute error (MAE) by 8.9\% to 16\%,
+depending on the trajectory-level split, and reduces the independent
+calibration units for the migration gate from 302 to 113.
 \item Conformal intervals for TTF with explicit targets: conformalized quantile
 regression (CQR) for the capped benchmark label, and a conformal lower
 prediction bound (LPB) for the right-censored remaining
@@ -175,7 +177,9 @@ re-implementation and 84.95\,s under the grouped split, an increase of 8.9\%
 ref.~\citenum{predecessor}, recovered from its saved trajectory identifiers,
 the same re-implementation scores 73.25\,s [73.22, 73.28] against the
 published 73.23\,s, so the difference from our 78.04\,s comes from the
-partition, not from the features or the model. The heuristic baselines of ref.~\citenum{predecessor}, run with their original
+partition, not from the features or the model; against this partition the
+grouped split raises the error by 16\%. The leakage cost therefore depends on
+the trajectory-level split it is measured against. The heuristic baselines of ref.~\citenum{predecessor}, run with their original
 code, score 451.16--455.71\,s. That code predicts 300\,s whenever no threshold
 crossing is extrapolated, whereas the label is capped at 900\,s. With the
 fallback set to the label cap they score 154.19--163.76\,s, and a constant
@@ -212,19 +216,11 @@ operational result.
 \linelabel{ln:calibration}Calibration must respect the dependence structure.
 Split conformal calibrated on individual samples covers 0.8972 at nominal 0.90,
 with a lightpath-clustered 95\% confidence interval of [0.877, 0.916]
-(Fig.~\ref{fig:calibration}); with dependent samples its finite-sample
+(Supplementary Fig.~\ref{S-fig:calibration}); with dependent samples its finite-sample
 statement does not apply. Calibrating on one trajectory per calibration
 lightpath ($n=113$), with the maximum score over the trajectory, restores
 exchangeable calibration units: coverage of the T1 label is 0.9850 for split
 conformal and 0.9878 for CQR.
-
-\begin{figure}[!t]
-\centering
-\includegraphics[width=0.5\textwidth]{F1_calibration_diagonal}
-\caption{Empirical coverage of the T1 label at nominal 0.90, split 42, all
-537{,}560 test samples, with lightpath-clustered 95\% bootstrap intervals.}
-\label{fig:calibration}
-\end{figure}
 
 \input{tables/tab_r1_intervals}
 
@@ -652,7 +648,7 @@ figure to its command and result file.
 \backmatter
 
 \bmhead{Supplementary information}
-Supplementary Tables S1--S12 and Supplementary Figs.~S1--S2 are provided in a
+Supplementary Tables S1--S12 and Supplementary Figs.~S1--S3 are provided in a
 separate file.
 
 \bmhead{Author contributions}

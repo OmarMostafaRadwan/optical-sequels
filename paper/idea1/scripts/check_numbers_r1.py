@@ -81,6 +81,8 @@ def derived(vals):
     old, new = ld("e1.1_oldsplit")["mae_mean"], ld("e1.1")["mae_mean"]
     d["8.9"] = round(100 * (new / old - 1), 1)
     d["6.6"] = round(100 * (old / 73.23 - 1), 1)       # vs published 73.23 [1]
+    ps = ld("r1_predsplit")["mae_mean"]                  # original partition of [1]
+    d["16"] = round(100 * (new / ps - 1))               # grouped vs that partition
     d["73.23"] = 73.23                                   # published value of [1]
     d["0.0262"] = round(1 - 0.05 ** (1 / 113), 4)        # CP zero-violation bound
     rec = ld("r1_recurrence")
