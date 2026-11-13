@@ -1,25 +1,29 @@
 """Censoring-aware conformal treatments (plan §3.3) + risk-controlled actuation.
 
-Treatment A — two-stage cap-aware CQR:
-    Stage 1: binary RF classifier censored-vs-approaching.
-    Stage 2: CQR fitted & calibrated on approaching samples only.
-    Censored-predicted samples get the degenerate interval [τ, τ].
-    Guarantee: coverage conditional on correct stage-1 routing; stage-1 error
-    is reported alongside (it is near-zero for tree models on this benchmark —
-    predecessor Table III shows ECL/no-failure MAE ≈ 0).
+Treatment A — two-stage cap-aware routing (EMPIRICAL HEURISTIC; R1):
+    Stage 1: binary RF classifier, p = P(censored).
+    Stage 2: CQR fitted & calibrated on approaching (uncensored) samples only.
+    Routing: p >= 0.90 -> [τ, τ]; p <= 0.10 -> CQR interval; otherwise
+    [CQR lo, τ].
+    No proved coverage: the conformal correction is computed on uncensored
+    calibration samples only, and a truly failing sample routed to [τ, τ] is
+    never covered (stage-1 validation error 0.1167, results/e1.5). R1 reports
+    per-branch coverage (results/r1_eb) and a conformally calibrated routed rule
+    A* (idea1_conformal/_r1_analyses.interval_methods), which is covered by the
+    split-conformal guarantee.
 
-Treatment B — conservative interval-censored conformal:
-    Censored calibration labels are the interval [τ, ∞). A prediction interval
-    "covers" an interval-censored label iff hi >= τ. Scores for censored points
-    use s = lo_pred - τ clipped at 0 (violation only if the interval sits wholly
-    below τ). This is a conservative one-sided treatment; positioning against
-    conformalized-survival literature happens in the paper's Related Work.
+Treatment B — interval-censored conformal:
+    As implemented here, censored calibration labels are the interval [τ, ∞);
+    the censored score is max(τ - hi, 0). R1 uses the corrected interval
+    [τ - t, ∞) (score max(τ - t - hi, 0)); on this benchmark both give the same
+    conformal quantile and coverage (results/r1_ea).
 
-Actuation — CRC/LTT-style calibration of the gate λ (plan §3.3):
-    Rule A_λ: migrate at first t where UPPER bound of C(x_t) < λ for
-    `PERSISTENCE` consecutive polls. λ̂ = largest λ whose empirical false-
-    migration rate on validation trajectories, with a binomial upper confidence
-    bound, stays ≤ α_risk (Learn-then-Test over a 1-D monotone λ grid).
+Actuation — gate λ calibration:
+    The gate alarms when a score g(x_t) < λ for `PERSISTENCE` consecutive
+    polls. λ̂ is chosen by an ascending fixed-sequence walk over a λ grid that
+    stops at the first λ failing the criterion (LTT: Clopper–Pearson upper
+    bound ≤ α_risk; CRC: (k+1)/(n+1) ≤ α_risk), with false migrations counted
+    once per lightpath in the R1/E1.15 pipeline (_stageb.grid_from_fit).
 """
 from __future__ import annotations
 import numpy as np

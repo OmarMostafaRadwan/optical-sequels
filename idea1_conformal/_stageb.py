@@ -339,9 +339,10 @@ def run_e1_15(feat, tau, helpers, save, cqr_kw=None, seeds=SPLIT_SEEDS) -> dict:
                                   repro["e1.14_crc_rows"],
                                   repro["e1.7_fixed_rule"]))
     if not repro["all_cells_reproduced"]:
-        print("[e1.15] WARNING: seed-42 cells do not reproduce the frozen "
-              "tables exactly — see reproduces_frozen_seed42 in the payload",
-              file=sys.stderr, flush=True)
+        # R1 (reviewer 1, item 3): an enforced check must stop the run, not
+        # warn — nothing is aggregated or saved from a non-reproducing pipeline
+        raise RuntimeError("[e1.15] seed-42 cells do not reproduce the frozen "
+                           f"E1.7/E1.10/E1.14 tables exactly: {repro}")
 
     # ---- per-cell aggregation across seeds --------------------------------
     ns = len(per_seed)

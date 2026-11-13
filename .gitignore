@@ -42,3 +42,25 @@ idea1_overleaf__1_.pdf
 
 # stray working copy of the manuscript; paper/idea1/main.tex is canonical
 main (1).tex
+
+# R1 per-sample prediction caches (regenerable via python -m idea1_conformal._r1_cache)
+results/r1_cache/
+paper/idea1/BASELINE_DISCREPANCY.md
+
+# R1 review-process material: confidential (reviewer reports, response letter
+# and the documents/tools that quote or answer them) — local only
+Author Comments.docx
+Author_Comments_Conformal_Uncertainty.docx
+reviewer3.txt
+REVISION_PLAN_R1.md
+Conformal_Uncertainty_Quantification_*.pdf
+paper/idea1_flat_submission.zip
+paper/idea1/RESPONSE_TO_REVIEWERS.*
+paper/idea1/REVIEW_MATRIX.md
+paper/idea1/REVISION_RESULTS_R1.md
+paper/idea1/REVISION_LOG.md
+paper/idea1/scripts/make_response.py
+paper/idea1/scripts/mark_matrix.py
+# latexdiff working files (the marked-up PDF is a submission file, not repo content)
+paper/idea1/diff/
+paper/idea1/main_diff.*

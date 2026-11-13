@@ -1076,3 +1076,52 @@ the V1/V2 protocol for any guaranteed-lead number.**
   available here (unlike the container above) — no longer a hard blocker for
   the speed upgrade or SHAP figures.
 - `--fast` shrinks GBRs for smoke tests only. Never use it for paper numbers.
+
+---
+
+## 2026-11-12 — R1 UNFREEZE (journal round 1, 3 × major revision)
+
+Plan: `REVISION_PLAN_R1.md`. Inventory: `paper/idea1/REVIEW_MATRIX.md`.
+Submitted baseline = `d4b1ab2` (`paper/idea1_flat_submission.zip`).
+
+- No frozen JSON under `results/e1.*` is modified. All R1 outputs are NEW
+  directories `results/r1_*` (to be frozen as `results-freeze-v7`); every
+  JSON stamps split, protocol, seed(s), git_commit.
+- Code change to a frozen experiment: `_stageb.run_e1_15` seed-42
+  reproduction check now RAISES instead of warning (R1.3c). Behaviour on a
+  passing run is unchanged.
+- No per-sample predictions were saved by the frozen runs, so
+  `idea1_conformal/_r1_cache.py` refits each of the 25 E1.15 splits ONCE on
+  the identical code path (model seed 0) and raises unless the refit
+  reproduces `results/e1.15` per_seed rows exactly. Split 42 passed
+  (2026-11-12); timing ~8 min/split (RF point regressor 356 s dominates).
+  Caches in `results/r1_cache/` (gitignored, regenerable).
+- Deviation from plan E-G: [1] has no failure-type classifier; a new RF
+  classifier with [1]'s RF hyper-parameters (150 trees, depth 12, leaf 4)
+  is trained on the training partition.
+- Stale manuscript counts traced: 1,747,960 rows / 152 per class come from
+  the first allocation 1964/452/608 (see :406-421 above); true counts under
+  both protocols are 1,751,520 train rows and 151 per class.
+
+## 2026-11-13 — R1 Phases 2–4 complete; stopped at Checkpoint 2
+
+- All 25 resplit refits reproduced `results/e1.15` (cache build ~3 h).
+  Analyses `results/r1_{ea,eb,ec,ed,ed_paired,ee,ef,eg,ei,ei_baselines,
+  recurrence}` written; every seed-42 reproduction assertion passed.
+- Checkpoint 1 decisions (user, 2026-11-13): claim changes approved; LPB
+  (c0 = 60/120/300 s, 120 primary, prespecified in `_r1_analyses.py`) is the
+  headline interval result; LTT(α=0.10) ≡ tuned FMR≤0.05 stated; predecessor
+  bib uses the Crossref author order; venue Scientific Reports; §IV-B
+  sentence replaced by the user's wording.
+- [1]'s heuristic baselines: the original implementation (predecessor
+  project, `03_train_and_evaluate_real.py`) reproduces 441.70/438.11/436.84
+  exactly; the gap is a 300 s fallback against a 900 s label cap
+  (`results/r1_ei_baselines`; authors-only note `paper/idea1/
+  BASELINE_DISCREPANCY.md`, gitignored).
+- Recurrence diagnostics now have a JSON (`results/r1_recurrence`); pooled
+  r² is 0.826, not the 0.888 quoted earlier (dropped from the paper).
+- Manuscript rewritten in Scientific Reports structure (`main.tex`,
+  `supplementary.tex`; tables `scripts/tables_r1.py`; build `build.sh`;
+  diff `scripts/make_diff.py`; checker `scripts/check_numbers_r1.py`).
+  Review-process documents are gitignored (confidential).
+- NOT done: push of branch/tags to the public remote (needs user approval).
