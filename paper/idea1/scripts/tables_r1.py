@@ -443,30 +443,37 @@ def s_classpop():
 
 def s_lpb_mondrian():
     e = load("r1_lpb_mondrian")["results"]
-    rows = []
-    for c0 in (60, 120, 300):
-        r = e[f"c0_{c0}"]
-        pf, ps = r["guaranteed_event_pred_failing"], r["guaranteed_event_pred_stable"]
-        ii, po = r["ii_failing_prefailure"], r["pooled_lpb_same_split"]["ii_failing_prefailure"]
-        rows.append(
-            f"{c0} & {round(r['qhat']['pred_failing'], 1) + 0.0:.1f} / "
-            f"{round(r['qhat']['pred_stable'], 1) + 0.0:.1f} & "
-            f"{pf['n_trajectories']} & {f(pf['coverage'])} {ci(pf['coverage_ci95_lightpath_clustered'])} & "
-            f"{f(ps['coverage'])} & {f(ii['all_timestep_traj_coverage'])} & "
-            f"{f(po['all_timestep_traj_coverage'])} & {f(ii['frac_lower_bound_gt_budget'])} & "
-            f"{f(po['frac_lower_bound_gt_budget'])} \\\\")
+    # transposed (one column per horizon) so it fits a single IEEE column
+    R = [e[f"c0_{c0}"] for c0 in (60, 120, 300)]
+
+    def row(label, fn):
+        return f"{label} & " + " & ".join(fn(r) for r in R) + " \\\\"
+    pf = lambda r: r["guaranteed_event_pred_failing"]
+    ii = lambda r: r["ii_failing_prefailure"]
+    po = lambda r: r["pooled_lpb_same_split"]["ii_failing_prefailure"]
+    rows = [
+        row("$\\hat q$, pred.\\ failing (s)", lambda r: f"{round(r['qhat']['pred_failing'], 1) + 0.0:.1f}"),
+        row("$\\hat q$, pred.\\ stable (s)", lambda r: f"{round(r['qhat']['pred_stable'], 1) + 0.0:.1f}"),
+        row("Trajectories, pred.\\ failing", lambda r: str(pf(r)["n_trajectories"])),
+        row("Proved event, pred.\\ failing", lambda r: f(pf(r)["coverage"])),
+        row("\\quad 95\\% CI", lambda r: ci(pf(r)["coverage_ci95_lightpath_clustered"])),
+        row("Proved event, pred.\\ stable", lambda r: f(r["guaranteed_event_pred_stable"]["coverage"])),
+        "\\midrule",
+        row("Failing traj., Mondrian", lambda r: f(ii(r)["all_timestep_traj_coverage"])),
+        row("Failing traj., pooled", lambda r: f(po(r)["all_timestep_traj_coverage"])),
+        row("LB$>$6.7\\,s, Mondrian", lambda r: f(ii(r)["frac_lower_bound_gt_budget"])),
+        row("LB$>$6.7\\,s, pooled", lambda r: f(po(r)["frac_lower_bound_gt_budget"])),
+    ]
     write("tab_si_lpbmondrian.tex", "results/r1_lpb_mondrian", table(
         "tab:lpbmondrian",
         "Mondrian lower bound for T2 (bins: samples predicted EDFA/NLI vs the "
-        "rest), split 42, nominal 0.90, against the pooled bound. Per-bin "
-        "columns: trajectories with samples in the bin, all of them covered "
-        "(proved event). Failing columns: 173 failing trajectories, all "
-        "pre-failure window samples covered (observed).",
-        "ccccccccc",
-        "$c_0$ (s) & $\\hat q$ fail/stable & $n$ pred.-fail & Pred.-fail event "
-        "[95\\% CI] & Pred.-stable event & Failing, Mondrian & Failing, pooled & "
-        "LB$>$6.7\\,s, Mondrian & LB$>$6.7\\,s, pooled",
-        rows, size="\\footnotesize\\setlength{\\tabcolsep}{3pt}", fit=True))
+        "rest), split 42, nominal 0.90, against the pooled bound. Upper block: "
+        "trajectories with samples in the bin, all of them covered (proved "
+        "event). Lower block: 173 failing trajectories, all pre-failure window "
+        "samples covered, and fraction of bounds $>$6.7\\,s (observed).",
+        "lccc",
+        " & $c_0=60$\\,s & $c_0=120$\\,s & $c_0=300$\\,s",
+        rows, size="\\footnotesize\\setlength{\\tabcolsep}{3pt}"))
 
 
 if __name__ == "__main__":
