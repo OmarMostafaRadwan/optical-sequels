@@ -1,0 +1,241 @@
+{
+ "item": "Mondrian (predicted-failing vs predicted-stable) T2 lower bound",
+ "bins": "per sample, E-G random-forest predicted class; EDFA/NLI = pred_failing",
+ "classifier_test_sample_accuracy": 0.5781996428305678,
+ "alpha": 0.1,
+ "results": {
+  "c0_60": {
+   "qhat": {
+    "pred_failing": 19.99789810180664,
+    "pred_stable": -0.002101898193359375
+   },
+   "n_calibration_trajectories": {
+    "pred_failing": 110,
+    "pred_stable": 105
+   },
+   "ii_failing_prefailure": {
+    "n_samples": 81543,
+    "n_trajectories": 173,
+    "n_lightpaths": 117,
+    "coverage": 0.9969096059747617,
+    "all_timestep_traj_coverage": 0.8439306358381503,
+    "coverage_ci95_lightpath_clustered": [
+     0.9954141558357762,
+     0.9982645816987649
+    ],
+    "lower_bound_median": 40.0,
+    "frac_lower_bound_gt_budget": 0.875942754129723
+   },
+   "i_all_samples": {
+    "n_samples": 501924,
+    "n_trajectories": 604,
+    "n_lightpaths": 151,
+    "coverage": 0.9961508116766682,
+    "all_timestep_traj_coverage": 0.9403973509933775,
+    "coverage_ci95_lightpath_clustered": [
+     0.989542191646544,
+     0.9995676636303504
+    ],
+    "lower_bound_median": 60.0,
+    "frac_lower_bound_gt_budget": 0.7940803787027518
+   },
+   "guaranteed_event_pred_failing": {
+    "event": "all window samples of the trajectory in bin pred_failing covered",
+    "n_trajectories": 594,
+    "n_true_failing_among_them": 200,
+    "coverage": 0.9747474747474747,
+    "coverage_ci95_lightpath_clustered": [
+     0.9627733803665147,
+     0.9865319865319865
+    ],
+    "coverage_true_failing_only": 0.925
+   },
+   "guaranteed_event_pred_stable": {
+    "event": "all window samples of the trajectory in bin pred_stable covered",
+    "n_trajectories": 547,
+    "n_true_failing_among_them": 158,
+    "coverage": 0.9524680073126143,
+    "coverage_ci95_lightpath_clustered": [
+     0.9345394824153949,
+     0.9684014869888475
+    ],
+    "coverage_true_failing_only": 0.8354430379746836
+   },
+   "pooled_lpb_same_split": {
+    "ii_failing_prefailure": {
+     "n_samples": 81543,
+     "n_trajectories": 173,
+     "n_lightpaths": 117,
+     "coverage": 0.9978784199747373,
+     "all_timestep_traj_coverage": 0.9132947976878613,
+     "coverage_ci95_lightpath_clustered": [
+      0.9965409525873353,
+      0.999006971563349
+     ],
+     "lower_bound_median": 40.0,
+     "frac_lower_bound_gt_budget": 0.8747286707626651
+    },
+    "trajectory_event_all_test": 0.9751655629139073,
+    "event_pred_failing": 0.9747474747474747
+   }
+  },
+  "c0_120": {
+   "qhat": {
+    "pred_failing": 27.99579620361328,
+    "pred_stable": 16.99579620361328
+   },
+   "n_calibration_trajectories": {
+    "pred_failing": 110,
+    "pred_stable": 105
+   },
+   "ii_failing_prefailure": {
+    "n_samples": 80350,
+    "n_trajectories": 173,
+    "n_lightpaths": 117,
+    "coverage": 0.9916241443683883,
+    "all_timestep_traj_coverage": 0.8034682080924855,
+    "coverage_ci95_lightpath_clustered": [
+     0.9882168033081011,
+     0.9948078829363021
+    ],
+    "lower_bound_median": 92.0,
+    "frac_lower_bound_gt_budget": 0.8738518979464841
+   },
+   "i_all_samples": {
+    "n_samples": 465684,
+    "n_trajectories": 604,
+    "n_lightpaths": 151,
+    "coverage": 0.9985548139940389,
+    "all_timestep_traj_coverage": 0.9437086092715232,
+    "coverage_ci95_lightpath_clustered": [
+     0.9979491457726698,
+     0.9991303652262049
+    ],
+    "lower_bound_median": 103.0,
+    "frac_lower_bound_gt_budget": 0.7997676536020134
+   },
+   "guaranteed_event_pred_failing": {
+    "event": "all window samples of the trajectory in bin pred_failing covered",
+    "n_trajectories": 594,
+    "n_true_failing_among_them": 200,
+    "coverage": 0.9663299663299664,
+    "coverage_ci95_lightpath_clustered": [
+     0.9527027027027027,
+     0.9797639123102867
+    ],
+    "coverage_true_failing_only": 0.9
+   },
+   "guaranteed_event_pred_stable": {
+    "event": "all window samples of the trajectory in bin pred_stable covered",
+    "n_trajectories": 546,
+    "n_true_failing_among_them": 158,
+    "coverage": 0.9542124542124543,
+    "coverage_ci95_lightpath_clustered": [
+     0.9390464747821494,
+     0.9704251386321626
+    ],
+    "coverage_true_failing_only": 0.8417721518987342
+   },
+   "pooled_lpb_same_split": {
+    "ii_failing_prefailure": {
+     "n_samples": 80350,
+     "n_trajectories": 173,
+     "n_lightpaths": 117,
+     "coverage": 0.9948475420037337,
+     "all_timestep_traj_coverage": 0.8554913294797688,
+     "coverage_ci95_lightpath_clustered": [
+      0.9920376443791459,
+      0.9973046305068447
+     ],
+     "lower_bound_median": 89.3253173828125,
+     "frac_lower_bound_gt_budget": 0.866110765401369
+    },
+    "trajectory_event_all_test": 0.9586092715231788,
+    "event_pred_failing": 0.9663299663299664
+   }
+  },
+  "c0_300": {
+   "qhat": {
+    "pred_failing": 49.115203857421875,
+    "pred_stable": 49.83061981201172
+   },
+   "n_calibration_trajectories": {
+    "pred_failing": 108,
+    "pred_stable": 105
+   },
+   "ii_failing_prefailure": {
+    "n_samples": 72482,
+    "n_trajectories": 173,
+    "n_lightpaths": 117,
+    "coverage": 0.9802433707679148,
+    "all_timestep_traj_coverage": 0.8554913294797688,
+    "coverage_ci95_lightpath_clustered": [
+     0.9697324026434115,
+     0.9898657565892064
+    ],
+    "lower_bound_median": 176.73178100585938,
+    "frac_lower_bound_gt_budget": 0.8390083055103336
+   },
+   "i_all_samples": {
+    "n_samples": 356964,
+    "n_trajectories": 604,
+    "n_lightpaths": 151,
+    "coverage": 0.9959883909862058,
+    "all_timestep_traj_coverage": 0.9586092715231788,
+    "coverage_ci95_lightpath_clustered": [
+     0.9936855677323204,
+     0.9979438402752098
+    ],
+    "lower_bound_median": 250.1587905883789,
+    "frac_lower_bound_gt_budget": 0.8127458231082126
+   },
+   "guaranteed_event_pred_failing": {
+    "event": "all window samples of the trajectory in bin pred_failing covered",
+    "n_trajectories": 591,
+    "n_true_failing_among_them": 200,
+    "coverage": 0.961082910321489,
+    "coverage_ci95_lightpath_clustered": [
+     0.9446285460492923,
+     0.9764319667260843
+    ],
+    "coverage_true_failing_only": 0.885
+   },
+   "guaranteed_event_pred_stable": {
+    "event": "all window samples of the trajectory in bin pred_stable covered",
+    "n_trajectories": 546,
+    "n_true_failing_among_them": 158,
+    "coverage": 0.9615384615384616,
+    "coverage_ci95_lightpath_clustered": [
+     0.9465233241904611,
+     0.9765342960288809
+    ],
+    "coverage_true_failing_only": 0.8670886075949367
+   },
+   "pooled_lpb_same_split": {
+    "ii_failing_prefailure": {
+     "n_samples": 72482,
+     "n_trajectories": 173,
+     "n_lightpaths": 117,
+     "coverage": 0.9825611876051985,
+     "all_timestep_traj_coverage": 0.8728323699421965,
+     "coverage_ci95_lightpath_clustered": [
+      0.972685360431983,
+      0.9912193079896936
+     ],
+     "lower_bound_median": 172.79937744140625,
+     "frac_lower_bound_gt_budget": 0.8369802157777103
+    },
+    "trajectory_event_all_test": 0.9635761589403974,
+    "event_pred_failing": 0.9644670050761421
+   }
+  }
+ },
+ "split": "lightpath-grouped (make_split_grouped), seeds 42",
+ "split_seeds": [
+  42
+ ],
+ "model_seed": 0,
+ "protocol": "one trajectory per calibration lightpath; per-bin trajectory-max score over window samples in the bin; alpha = 0.10",
+ "git_commit": "80da95a335879af0aa11d843ca1fba048b4db68f",
+ "data": "REAL"
+}
