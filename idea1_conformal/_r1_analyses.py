@@ -1213,9 +1213,83 @@ def run_ed_paired(splits):
     }, splits, "derived from results/r1_ed per-split rows")
 
 
+# ======================= E-A follow-up: Mondrian LPB =========================
+FAIL_CODES = (CLASS_CODE["edfa"], CLASS_CODE["nli"])
+
+
+def run_lpb_mondrian(splits):
+    """Checkpoint-2 request (2026-11-13): Mondrian version of the T2 lower
+    bound. PRESPECIFIED before computing: bins per SAMPLE from the E-G random
+    forest's predicted class (argmax of cls_proba; EDFA/NLI -> 'pred_failing',
+    no-failure/ECL -> 'pred_stable'); same head, window, alpha, calibration
+    draw (one trajectory per lightpath) as the pooled LPB; per bin the
+    calibration score of a drawn trajectory is the max over its window samples
+    in that bin, and trajectories with no window sample in the bin do not
+    contribute. Guarantee per bin b (split conformal, bin membership a function
+    of x): a test trajectory with >= 1 window sample in b has all of them
+    covered with probability >= 1 - alpha. Split 42 only (the classifier is
+    cached for split 42)."""
+    D = load(42)
+    V, T = D["val"], D["test"]
+    cm = cal_mask(V)
+    pooled = interval_methods(D)
+    binv = np.isin(V["cls_proba"].argmax(-1), FAIL_CODES)
+    bint = np.isin(T["cls_proba"].argmax(-1), FAIL_CODES)
+    cen_t = T.y >= TAU
+    out = {}
+    for c0 in LPB_C0S:
+        wv, wt = V.t <= TAU - c0, T.t <= TAU - c0
+        s = V[f"lpb_{c0}"] - np.minimum(V.y, c0)
+        q, ncal = {}, {}
+        for name, b in (("pred_failing", binv), ("pred_stable", ~binv)):
+            m = wv & b
+            has = m[cm].any(1)
+            sc = np.where(m, s, -np.inf)[cm].max(1)[has]
+            q[name], _, ncal[name] = conformal_q(sc)
+        qs = np.where(bint, q["pred_failing"], q["pred_stable"])
+        L = np.clip(T[f"lpb_{c0}"] - qs, 0, c0)
+        cov = np.where(cen_t, True, T.y >= L)
+        mres = dict(lo=L, hi=np.full_like(L, np.inf), cov=cov, window=wt)
+        pops = populations(T, wt)
+        res = {"qhat": q, "n_calibration_trajectories": ncal,
+               "ii_failing_prefailure": summarize(T, mres, pops["ii_failing_prefailure"]),
+               "i_all_samples": summarize(T, mres, pops["i_all_samples"])}
+        # guaranteed event per bin, with lightpath-clustered CI
+        for name, b in (("pred_failing", bint), ("pred_stable", ~bint)):
+            m = wt & b
+            has = m.any(1)
+            ok = (~m | cov).all(1)
+            num = np.zeros(T.n_lp); den = np.zeros(T.n_lp)
+            np.add.at(num, T.lp_idx[has], ok[has]); np.add.at(den, T.lp_idx[has], 1)
+            res[f"guaranteed_event_{name}"] = {
+                "event": f"all window samples of the trajectory in bin {name} covered",
+                "n_trajectories": int(has.sum()),
+                "n_true_failing_among_them": int((has & T.fail).sum()),
+                "coverage": float(ok[has].mean()),
+                "coverage_ci95_lightpath_clustered": cluster_boot(num, den),
+                "coverage_true_failing_only": float(ok[has & T.fail].mean())}
+        # pooled LPB on the same events, for comparison
+        P = pooled[f"lpb_T2_c0_{c0}"]
+        res["pooled_lpb_same_split"] = {
+            "ii_failing_prefailure": summarize(T, P, pops["ii_failing_prefailure"]),
+            "trajectory_event_all_test": summarize(T, P, pops["i_all_samples"])["all_timestep_traj_coverage"]}
+        for name, b in (("pred_failing", bint),):
+            m = wt & b; has = m.any(1); ok = (~m | P["cov"]).all(1)
+            res["pooled_lpb_same_split"][f"event_{name}"] = float(ok[has].mean())
+        out[f"c0_{c0}"] = res
+    save("lpb_mondrian", {
+        "item": "Mondrian (predicted-failing vs predicted-stable) T2 lower bound",
+        "bins": "per sample, E-G random-forest predicted class; EDFA/NLI = pred_failing",
+        "classifier_test_sample_accuracy": float(
+            (T["cls_proba"].argmax(-1) == T.cls[:, None]).mean()),
+        "alpha": ALPHA, "results": out}, [42],
+        "one trajectory per calibration lightpath; per-bin trajectory-max "
+        "score over window samples in the bin; alpha = 0.10")
+
+
 ITEMS = {"ea": run_ea, "eb": run_eb, "ec": run_ec, "ed": run_ed,
          "ee": run_ee, "ef": run_ef, "eg": run_eg, "ei": run_ei,
-         "ed_paired": run_ed_paired}
+         "ed_paired": run_ed_paired, "lpb_mondrian": run_lpb_mondrian}
 
 
 def main():
