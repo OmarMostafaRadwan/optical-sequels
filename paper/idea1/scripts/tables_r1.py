@@ -116,7 +116,8 @@ def t2_intervals():
     n = s42["cqr_e1.4"]["ii_failing_prefailure"]
     body = table(
         "tab:intervals",
-        "Interval methods at $\\alpha=0.10$, split 42. (i): all test samples. "
+        "Interval methods at $\\alpha=0.10$, split 42: observed coverage; the "
+        "Guarantee column names the proved event. (i): all test samples. "
         f"(ii): failing trajectories before failure ({n['n_samples']}\\,samples, "
         f"{n['n_trajectories']} trajectories, {n['n_lightpaths']} lightpaths), "
         "with lightpath-clustered 95\\% CI and median [5th, 95th pct] over 25 "
@@ -438,9 +439,37 @@ def s_classpop():
         size="\\footnotesize"))
 
 
+def s_lpb_mondrian():
+    e = load("r1_lpb_mondrian")["results"]
+    rows = []
+    for c0 in (60, 120, 300):
+        r = e[f"c0_{c0}"]
+        pf, ps = r["guaranteed_event_pred_failing"], r["guaranteed_event_pred_stable"]
+        ii, po = r["ii_failing_prefailure"], r["pooled_lpb_same_split"]["ii_failing_prefailure"]
+        rows.append(
+            f"{c0} & {round(r['qhat']['pred_failing'], 1) + 0.0:.1f} / "
+            f"{round(r['qhat']['pred_stable'], 1) + 0.0:.1f} & "
+            f"{pf['n_trajectories']} & {f(pf['coverage'])} {ci(pf['coverage_ci95_lightpath_clustered'])} & "
+            f"{f(ps['coverage'])} & {f(ii['all_timestep_traj_coverage'])} & "
+            f"{f(po['all_timestep_traj_coverage'])} & {f(ii['frac_lower_bound_gt_budget'])} & "
+            f"{f(po['frac_lower_bound_gt_budget'])} \\\\")
+    write("tab_si_lpbmondrian.tex", "results/r1_lpb_mondrian", table(
+        "tab:lpbmondrian",
+        "Mondrian lower bound for T2 (bins: samples predicted EDFA/NLI vs the "
+        "rest), split 42, nominal 0.90, against the pooled bound. Per-bin "
+        "columns: trajectories with samples in the bin, all of them covered "
+        "(proved event). Failing columns: 173 failing trajectories, all "
+        "pre-failure window samples covered (observed).",
+        "ccccccccc",
+        "$c_0$ (s) & $\\hat q$ fail/stable & $n$ pred.-fail & Pred.-fail event "
+        "[95\\% CI] & Pred.-stable event & Failing, Mondrian & Failing, pooled & "
+        "LB$>$6.7\\,s, Mondrian & LB$>$6.7\\,s, pooled",
+        rows, size="\\footnotesize\\setlength{\\tabcolsep}{3pt}", fit=True))
+
+
 if __name__ == "__main__":
     for fn in (t1_pointpred, t2_intervals, t3_policies, t4_selection,
                s_aggregation, s_rawq, s_branches, s_mondrian, s_ltt, s_crc,
-               s_lead, s_variance, s_shift, s_classpop):
+               s_lead, s_variance, s_shift, s_classpop, s_lpb_mondrian):
         fn()
     print("[tables_r1] done")

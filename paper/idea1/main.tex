@@ -29,7 +29,7 @@
 
 \begin{document}
 
-\title{Conformal Uncertainty Quantification for Optical Soft-Failure Prediction: Entity Recurrence in a Public Benchmark and the Data Cost of Certified Actuation}
+\title{Conformal uncertainty quantification, entity recurrence and the data cost of certified actuation in optical soft-failure prediction}
 
 \author{Ola~Mohammed~Ali\textsuperscript{1},
 Omar~Mostafa~A.~Radwan\textsuperscript{1},\\
@@ -59,15 +59,16 @@ OSNR identifies the lightpath (between-lightpath spread 368 times the
 within-trajectory noise), trajectory-level splits place the same lightpaths in
 training and test; a lightpath-grouped split raises the predictor's error by
 8.9\% and reduces the independent calibration units from 302 to 113. For the
-remaining lifetime under right-censoring, a conformal lower prediction bound at
-nominal level 0.90 covers 0.995 of pre-failure samples on failing lightpaths,
-and 86.6\% of its bounds exceed the 6.7\,s migration budget; conformalized
-quantile regression on the capped label covers 0.920 of the same samples. With
-113 validation lightpaths, a Learn-then-Test gate at risk level 0.10 coincides
-with an uncertified threshold tuned to a validation false-migration rate of at
-most 0.05. Across 25 resplits it lowers the false-migration rate relative to a
-fixed 60\,s rule (median 0.060 vs 0.099) and raises the miss rate (0.150 vs
-0.097). Alarm-time lower bounds gave little usable lead time.
+remaining lifetime under right-censoring, a conformal lower prediction bound
+holds at all time points of a randomly drawn test trajectory with probability
+at least 0.90; this guarantee is marginal and does not extend to failing
+trajectories alone. With 113 validation lightpaths, a Learn-then-Test gate
+that guarantees a false-migration rate of at most 0.10 with probability 0.95
+coincides with an uncertified threshold tuned to a validation false-migration
+rate of at most 0.05. Across 25 resplits it lowers the observed
+false-migration rate relative to a fixed 60\,s rule (median 0.060 vs 0.099)
+and raises the observed miss rate (0.150 vs 0.097). Alarm-time lower bounds
+gave little usable lead time.
 \end{abstract}
 
 % =============================================================================
@@ -177,11 +178,11 @@ trajectory-level split and 84.95\,s under the grouped split, an increase of
 8.9\% (Table~\ref{tab:pointpred}). The published 73.23\,s differs from our
 78.04\,s because the trajectory-level partition itself is not recoverable from
 the published description; the 8.9\% compares two legs of the same
-re-implementation. The heuristic baselines of\cite{predecessor}, run unchanged,
-score 451.16--455.71\,s: they fall back to a 300\,s prediction while the label
-is capped at 900\,s. With the fallback set to the label cap they score
-154.19--163.76\,s, and a constant 900\,s prediction scores 251.84\,s
-(Table~\ref{tab:pointpred}). The ratios to the random forest reported
+re-implementation. The heuristic baselines of\cite{predecessor}, run with their
+original code, score 451.16--455.71\,s. That code predicts 300\,s whenever no
+threshold crossing is extrapolated, whereas the label is capped at 900\,s.
+With the fallback set to the label cap they score 154.19--163.76\,s, and a
+constant 900\,s prediction scores 251.84\,s (Table~\ref{tab:pointpred}). The ratios to the random forest reported
 in\cite{predecessor} are therefore replaced by these measured values.
 
 \input{tables/tab_r1_pointpred}
@@ -227,11 +228,11 @@ label is 0.9850 for split conformal and 0.9878 for CQR.
 
 \input{tables/tab_r1_intervals}
 
-For CQR, the all-sample coverage of 0.988 is the coverage of the capped label.
-On population (ii) it is 0.920 [0.881, 0.954], and 0.815 of failing
-trajectories are covered at all their pre-failure time points; the proved
-event, all time points of a randomly drawn trajectory, holds for 0.947 of test
-trajectories (Supplementary Table~\ref{S-tab:classpop} gives the class
+For CQR, the observed all-sample coverage of 0.988 is the coverage of the
+capped label. On population (ii) the observed sample-level coverage is 0.920
+[0.881, 0.954], and 0.815 of the 173 failing trajectories are covered at all
+their pre-failure time points; the proved event, all time points of a randomly
+drawn trajectory, is observed for 0.947 of the 604 test trajectories (Supplementary Table~\ref{S-tab:classpop} gives the class
 breakdown). Three further constructions behave as follows
 (Table~\ref{tab:intervals}).
 \emph{Treatment A} routes samples by a classifier's probability of censoring:
@@ -259,15 +260,24 @@ Cand\`es et~al.\cite{candes2023survival}, the LPB with horizon $c_0$ targets
 $\min(T2,c_0)$ on time points with $t\le\tau-c_0$, where censoring cannot occur
 before $c_0$ (Methods). The horizons $c_0\in\{60, 120, 300\}$\,s and the primary
 value 120\,s were fixed in the analysis code before any result was computed; we
-report all three. At nominal 0.90 the proved event holds for 0.959 of test
-trajectories at $c_0=120$\,s. On population (ii) the LPB covers 0.998, 0.995
-and 0.983 of samples at $c_0=60$, 120 and 300\,s, with 87.5\%, 86.6\% and
-83.7\% of bounds above 6.7\,s; across 25 resplits the median coverage is 0.994,
-0.989 and 0.971. These coverages exceed the nominal level, so the bound is
-conservative on this population. Restricted to failing trajectories, the
-all-time-point event at $c_0=120$\,s holds for 0.855, below the nominal level:
-the guarantee is marginal over all trajectories and does not extend to the
-failing subpopulation.
+report all three. The guarantee is that a randomly drawn test trajectory
+satisfies $T_t\ge L(x_t)$ at all its window time points with probability at
+least 0.90; at $c_0=120$\,s this event is observed for 0.959 of the 604 test
+trajectories. Non-failing trajectories satisfy it trivially, so the guarantee
+does not carry over to failing trajectories. Restricted to the 173 failing test
+trajectories with pre-failure samples in the window, the event is observed for
+0.913, 0.855 and 0.873 at $c_0=60$, 120 and 300\,s, below the nominal level at
+the two longer horizons; this is a limitation of the construction. On the
+pre-failure samples of these trajectories (80{,}350 samples at $c_0=120$\,s),
+the observed sample-level coverage is 0.998, 0.995 and 0.983, and 87.5\%,
+86.6\% and 83.7\% of the bounds exceed 6.7\,s; over 25 resplits the observed
+sample-level coverage has median 0.994, 0.989 and 0.971. A Mondrian variant
+calibrated separately on samples whose predicted class is EDFA or NLI and on
+the remaining samples meets its per-bin guarantee (observed 0.966 on the
+trajectories with predicted-failing samples at $c_0=120$\,s), but 594 of the
+604 test trajectories have such samples, and on the failing trajectories its
+all-time-point coverage is 0.844, 0.803 and 0.855 (Supplementary
+Table~\ref{S-tab:lpbmondrian}); it does not remove the limitation.
 
 \begin{figure}[!t]
 \centering
@@ -383,8 +393,9 @@ approach failure the coverage falls from 0.9632 to 0.5246 and from 0.9895 to
 The interval layer and the gate layer behave differently under the corrected
 protocol. Lightpath-level calibration restores exchangeable units for interval
 calibration at modest cost, and the right-censored lower bound gives the
-operator the quantity of interest, a lower bound on remaining lifetime, with
-most bounds above the migration budget on failing trajectories. The gate layer
+operator the quantity of interest, a lower bound on remaining lifetime; its
+guarantee is marginal, and on failing trajectories alone its all-time-point
+coverage falls below the nominal level at the longer horizons. The gate layer
 is limited by the number of independent stable lightpaths. At $n=113$, the LTT
 gate at $\alpha_{\mathrm{risk}}=0.10$ is the uncertified gate tuned to a
 validation FMR of 0.05, plus a probability statement; it trades a lower FMR for
