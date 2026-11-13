@@ -34,6 +34,7 @@
    "n_samples": 3868,
    "coverage": 0.0,
    "n_failing_trajectories_affected": 78,
+   "n_failing_trajectories_with_prefailure_samples": 173,
    "n_failing_trajectories": 200
   }
  },
@@ -70,6 +71,7 @@
     "n_samples": 3868,
     "coverage": 0.0,
     "n_failing_trajectories_affected": 78,
+    "n_failing_trajectories_with_prefailure_samples": 173,
     "n_failing_trajectories": 200
    }
   },
@@ -105,6 +107,7 @@
     "n_samples": 4907,
     "coverage": 0.0,
     "n_failing_trajectories_affected": 82,
+    "n_failing_trajectories_with_prefailure_samples": 171,
     "n_failing_trajectories": 198
    }
   },
@@ -140,6 +143,7 @@
     "n_samples": 5029,
     "coverage": 0.0,
     "n_failing_trajectories_affected": 112,
+    "n_failing_trajectories_with_prefailure_samples": 193,
     "n_failing_trajectories": 213
    }
   },
@@ -175,6 +179,7 @@
     "n_samples": 4539,
     "coverage": 0.0,
     "n_failing_trajectories_affected": 104,
+    "n_failing_trajectories_with_prefailure_samples": 181,
     "n_failing_trajectories": 199
    }
   },
@@ -210,6 +215,7 @@
     "n_samples": 3886,
     "coverage": 0.0,
     "n_failing_trajectories_affected": 94,
+    "n_failing_trajectories_with_prefailure_samples": 183,
     "n_failing_trajectories": 197
    }
   },
@@ -245,6 +251,7 @@
     "n_samples": 5216,
     "coverage": 0.0,
     "n_failing_trajectories_affected": 95,
+    "n_failing_trajectories_with_prefailure_samples": 193,
     "n_failing_trajectories": 208
    }
   },
@@ -280,6 +287,7 @@
     "n_samples": 4925,
     "coverage": 0.0,
     "n_failing_trajectories_affected": 97,
+    "n_failing_trajectories_with_prefailure_samples": 186,
     "n_failing_trajectories": 208
    }
   },
@@ -315,6 +323,7 @@
     "n_samples": 7617,
     "coverage": 0.0,
     "n_failing_trajectories_affected": 117,
+    "n_failing_trajectories_with_prefailure_samples": 175,
     "n_failing_trajectories": 199
    }
   },
@@ -350,6 +359,7 @@
     "n_samples": 6174,
     "coverage": 0.0,
     "n_failing_trajectories_affected": 91,
+    "n_failing_trajectories_with_prefailure_samples": 180,
     "n_failing_trajectories": 196
    }
   },
@@ -385,6 +395,7 @@
     "n_samples": 3734,
     "coverage": 0.0,
     "n_failing_trajectories_affected": 119,
+    "n_failing_trajectories_with_prefailure_samples": 183,
     "n_failing_trajectories": 204
    }
   },
@@ -420,6 +431,7 @@
     "n_samples": 5391,
     "coverage": 0.0,
     "n_failing_trajectories_affected": 114,
+    "n_failing_trajectories_with_prefailure_samples": 180,
     "n_failing_trajectories": 208
    }
   },
@@ -455,6 +467,7 @@
     "n_samples": 4836,
     "coverage": 0.0,
     "n_failing_trajectories_affected": 103,
+    "n_failing_trajectories_with_prefailure_samples": 189,
     "n_failing_trajectories": 208
    }
   },
@@ -490,6 +503,7 @@
     "n_samples": 5544,
     "coverage": 0.0,
     "n_failing_trajectories_affected": 108,
+    "n_failing_trajectories_with_prefailure_samples": 182,
     "n_failing_trajectories": 199
    }
   },
@@ -525,6 +539,7 @@
     "n_samples": 7176,
     "coverage": 0.0,
     "n_failing_trajectories_affected": 120,
+    "n_failing_trajectories_with_prefailure_samples": 182,
     "n_failing_trajectories": 199
    }
   },
@@ -560,6 +575,7 @@
     "n_samples": 5530,
     "coverage": 0.0,
     "n_failing_trajectories_affected": 114,
+    "n_failing_trajectories_with_prefailure_samples": 184,
     "n_failing_trajectories": 193
    }
   },
@@ -595,6 +611,7 @@
     "n_samples": 5790,
     "coverage": 0.0,
     "n_failing_trajectories_affected": 114,
+    "n_failing_trajectories_with_prefailure_samples": 181,
     "n_failing_trajectories": 199
    }
   },
@@ -630,6 +647,7 @@
     "n_samples": 3974,
     "coverage": 0.0,
     "n_failing_trajectories_affected": 100,
+    "n_failing_trajectories_with_prefailure_samples": 183,
     "n_failing_trajectories": 198
    }
   },
@@ -665,6 +683,7 @@
     "n_samples": 4493,
     "coverage": 0.0,
     "n_failing_trajectories_affected": 102,
+    "n_failing_trajectories_with_prefailure_samples": 194,
     "n_failing_trajectories": 210
    }
   },
@@ -700,6 +719,7 @@
     "n_samples": 6117,
     "coverage": 0.0,
     "n_failing_trajectories_affected": 107,
+    "n_failing_trajectories_with_prefailure_samples": 179,
     "n_failing_trajectories": 207
    }
   },
@@ -735,6 +755,7 @@
     "n_samples": 4698,
     "coverage": 0.0,
     "n_failing_trajectories_affected": 83,
+    "n_failing_trajectories_with_prefailure_samples": 179,
     "n_failing_trajectories": 196
    }
   },
@@ -770,6 +791,7 @@
     "n_samples": 3569,
     "coverage": 0.0,
     "n_failing_trajectories_affected": 94,
+    "n_failing_trajectories_with_prefailure_samples": 166,
     "n_failing_trajectories": 194
    }
   },
@@ -805,6 +827,7 @@
     "n_samples": 4477,
     "coverage": 0.0,
     "n_failing_trajectories_affected": 113,
+    "n_failing_trajectories_with_prefailure_samples": 186,
     "n_failing_trajectories": 208
    }
   },
@@ -840,6 +863,7 @@
     "n_samples": 5587,
     "coverage": 0.0,
     "n_failing_trajectories_affected": 116,
+    "n_failing_trajectories_with_prefailure_samples": 186,
     "n_failing_trajectories": 213
    }
   },
@@ -875,6 +899,7 @@
     "n_samples": 4848,
     "coverage": 0.0,
     "n_failing_trajectories_affected": 117,
+    "n_failing_trajectories_with_prefailure_samples": 182,
     "n_failing_trajectories": 196
    }
   },
@@ -910,6 +935,7 @@
     "n_samples": 5217,
     "coverage": 0.0,
     "n_failing_trajectories_affected": 118,
+    "n_failing_trajectories_with_prefailure_samples": 190,
     "n_failing_trajectories": 204
    }
   }
@@ -1237,6 +1263,21 @@
     "min": 78.0,
     "max": 120.0
    },
+   "n_failing_trajectories_with_prefailure_samples": {
+    "n": 25,
+    "median": 182.0,
+    "iqr": [
+     180.0,
+     186.0
+    ],
+    "p5_p95": [
+     171.4,
+     193.0
+    ],
+    "mean": 182.44,
+    "min": 166.0,
+    "max": 194.0
+   },
    "n_failing_trajectories": {
     "n": 25,
     "median": 199.0,
@@ -1284,6 +1325,6 @@
  ],
  "model_seed": 0,
  "protocol": "Treatment A as submitted (one-per-lightpath calibration of the approaching-only CQR; stage-1 RF router)",
- "git_commit": "6078f95a23ef851e8f1bc2653809dfdba7a2dd4b",
+ "git_commit": "9cad91c62ba97e6054381f8442fef3aa60cbe1bd",
  "data": "REAL"
 }

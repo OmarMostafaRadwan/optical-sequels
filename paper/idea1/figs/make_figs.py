@@ -81,10 +81,15 @@ def f3():
         ax.set_xlabel("true time-until-failure (s)")
     ax1.set_ylabel("mean clipped CQR width (s)")
     ax2.set_ylabel("mean clipped bound (s)")
-    ax2.annotate("upper bound pinned at τ = 900 s", xy=(centers[3], 900),
-                 xytext=(centers[1], 640), fontsize=7.5,
+    ax2.annotate("upper bound pinned at τ = 900 s", xy=(centers[4], 900),
+                 xytext=(centers[0], 760), fontsize=7.5,
                  arrowprops=dict(arrowstyle="->", lw=0.7))
-    ax1.legend(frameon=False); ax2.legend(frameon=False, loc="center right")
+    ax1.legend(frameon=False)
+    ax2.legend(frameon=False, loc="center left", bbox_to_anchor=(0.0, 0.47),
+               fontsize=7)
+    for ax, lab in ((ax1, "a"), (ax2, "b")):
+        ax.text(-0.16, 1.02, lab, transform=ax.transAxes, fontsize=11,
+                fontweight="bold", va="bottom")
     fig.savefig(FIGS / "F3_width_bounds_vs_ttf.pdf")
     plt.close(fig)
 
@@ -129,7 +134,7 @@ def f5():
     seen_alpha = {0.01: "s", 0.05: "o", 0.10: "D"}
     offsets = {(0.25, 0.10): (-8, 8, "right"), (0.50, 0.10): (6, -13, "left"),
                (0.75, 0.10): (7, 1, "left"), (0.25, 0.05): (5, 5, "left"),
-               (0.50, 0.05): (4, -13, "left"), (0.75, 0.05): (-4, 9, "right"),
+               (0.50, 0.05): (0, -9, "center"), (0.75, 0.05): (0, 9, "center"),
                (0.75, 0.01): (-2, 10, "right")}
     for r in e10["rows"]:
         if not r.get("certifiable"):
@@ -142,9 +147,11 @@ def f5():
                    marker=seen_alpha[r["alpha_risk"]], color=CLS["edfa"],
                    edgecolor="white", lw=0.5)
         dx, dy, ha = offsets[(r["gate_q"], r["alpha_risk"])]
-        ax.annotate(f"q={r['gate_q']:.2f}, α={r['alpha_risk']:.2f}",
+        sep = "\n" if outlier else ", "        # narrow right panel: two lines
+        ax.annotate(f"q={r['gate_q']:.2f}{sep}α={r['alpha_risk']:.2f}",
                     (r["miss_rate"], r["lead_mean"]),
-                    textcoords="offset points", xytext=(dx, dy), fontsize=6.6, ha=ha)
+                    textcoords="offset points", xytext=(dx, dy), fontsize=6.3,
+                    ha=ha, va="bottom" if dy > 0 else "top")
     fr = e10["fixed_rule_reference"]
     axL.scatter(fr["miss_rate"], fr["lead_mean"], s=80, marker="X",
                 color=ACCENT, zorder=4)
@@ -167,7 +174,8 @@ def f5():
     axL.xaxis.set_label_coords(0.62, -0.12)
     axL.set_ylabel("mean lead time (s, test)")
     axL.grid(alpha=0.3, lw=0.5); axR.grid(alpha=0.3, lw=0.5)
-    axL.legend(loc="upper right", fontsize=6.6, frameon=False)
+    axL.legend(loc="center right", bbox_to_anchor=(1.0, 0.62), fontsize=6.6,
+               frameon=False)
     fig.savefig(FIGS / "F5_frontier.pdf")
     plt.close(fig)
 
@@ -225,7 +233,7 @@ def f0():
         "$\\hat\\lambda$ from LTT / CRC\nalarm when $g(x_t) < \\hat\\lambda$\n"
         "for 3 consecutive polls", NEW, "#EAF2F8")
     box(84, 3, 15, 14, "IaC migration",
-        "Git → Kubernetes\n→ Terraform\n6.7 s reference [1]", INHERIT, "#F4F4F4")
+        "Git → Kubernetes\n→ Terraform\n6.7 s reference [4]", INHERIT, "#F4F4F4")
 
     arrow(17.5, 29.5, 20.5, 29.5)
     arrow(38.5, 29.5, 41.5, 29.5)
@@ -244,7 +252,7 @@ def f0():
                  boxstyle="round,pad=0.4,rounding_size=1.0", linewidth=0,
                  facecolor="#FAFAFA", zorder=0))
     ax.add_patch(plt.Rectangle((2.2, 5.6), 2.6, 1.5, color=INHERIT))
-    ax.text(5.6, 6.3, "inherited from [1]", va="center", fontsize=6.3)
+    ax.text(5.6, 6.3, "inherited from [4]", va="center", fontsize=6.3)
     ax.add_patch(plt.Rectangle((2.2, 2.4), 2.6, 1.5, color=NEW))
     ax.text(5.6, 3.1, "contributed here", va="center", fontsize=6.3)
     fig.savefig(FIGS / "F0_pipeline.pdf")
@@ -310,32 +318,33 @@ def f8():
 
 # ---- F6: guaranteed lead-time distributions (summary-stat rendering) ---------
 def f6():
-    e8, e8b = load("e1.8"), load("e1.8b")
-    rows = [("naive symmetric bound\n(E1.8, q=0.50, α_risk=0.05)",
-             dict(p5=0.0, median=0.0, mean=0.0, p95=0.0), 0.0)]
-    for c in e8b["cells"]:
-        if not c.get("certifiable"):
-            continue                        # lightpath-level LTT: thin cells
-        lb = c["test_alarm_moment"]["LB"]
-        rows.append((f"alarm-moment LB\nq={c['gate_q']:.2f}, α_risk={c['alpha_risk']:.2f}",
-                     lb, c["test_alarm_moment"]["frac_LB_gt_budget_caught_only"]))
-    fig, ax = plt.subplots(figsize=(5.6, 3.2))
-    for i, (name, lb, frac) in enumerate(rows):
+    """R1: alarm-time lower bound for the certifiable alpha_risk = 0.10 cells
+    (results/r1_ef, the values of the alarm-time supplementary table): per
+    resplit the median LB of caught failures; plotted as the median and the
+    5th-95th percentile over resplits, with the median fraction > 6.7 s."""
+    a = load("r1_ef")["across_resplits"]
+    rows = []
+    for rule in ("ltt", "crc"):
+        for q in ("0.25", "0.5", "0.75"):
+            d = a.get(f"{rule}|q={q}|a=0.1")
+            if d and d["n_resplits_certifiable"]:
+                rows.append((f"{rule.upper()}, q={float(q):.2f}",
+                             d["LB_median_caught"], d["frac_LB_gt_budget_caught"],
+                             d["n_resplits_certifiable"]))
+    fig, ax = plt.subplots(figsize=(4.0, 2.8))
+    for i, (name, lb, frac, n) in enumerate(rows):
         y = len(rows) - 1 - i
-        color = ACCENT if i == 0 else CLS["edfa"]
-        ax.plot([lb["p5"], lb["p95"]], [y, y], lw=3, color=color, alpha=0.45,
+        color = ACCENT if name.startswith("LTT") else CLS["edfa"]
+        ax.plot(lb["p5_p95"], [y, y], lw=3, color=color, alpha=0.45,
                 solid_capstyle="butt")
-        ax.scatter(lb["median"], y, s=42, color=color, zorder=3, marker="|", lw=2.4)
-        ax.scatter(lb["mean"], y, s=30, color=color, zorder=3, marker="o")
-        txt = "all mass at 0 s" if i == 0 else f"{frac*100:.1f}% of caught > budget"
-        ax.text(28.6, y, txt, va="center", fontsize=7.4)
+        ax.scatter(lb["median"], y, s=30, color=color, zorder=3)
+        ax.text(1.02, y, f"{frac['median'] * 100:.0f}% > 6.7 s", va="center",
+                fontsize=6.8, transform=ax.get_yaxis_transform())
     ax.axvline(6.7, color="k", ls="--", lw=0.9)
-    ax.text(6.7, len(rows) - 0.45, " 6.7 s IaC budget", fontsize=7.5)
     ax.set_yticks(range(len(rows)))
     ax.set_yticklabels([r[0] for r in reversed(rows)], fontsize=7.3)
-    ax.set_xlabel("guaranteed minimum remaining time at alarm (s)\n"
-                  "[band p5–p95, | median, ● mean]")
-    ax.set_xlim(-0.8, 40)
+    ax.set_xlabel("median lower bound of caught failures (s)")
+    ax.set_xlim(-1, 45)
     fig.savefig(FIGS / "F6_guaranteed_lead.pdf")
     plt.close(fig)
 
@@ -365,21 +374,40 @@ def f7():
 
 
 # ---- F2: interval fan on one real EDFA test trajectory -----------------------
-def f2():
-    """F2 (R1): left panel = operating policies on the FMR/miss plane over the
-    25 repeated resplits (results/r1_ed). Earlier (v5) docstring follows.
-    F2 (v5): the certification-cost figure. Replaces the v4 fan plot,
-    whose premise (a guaranteed lead-time region clearing the budget) died
-    with the grouped split.
+POLICY_LABELS = [   # identical wording to Table III (policy, score)
+    ("fixed 60 s rule, routed midpoint", "routed_mid|fixed60|-", "#000000", "X"),
+    ("tuned FMR≤0.05, q0.50 head (= LTT α=0.10)", "q50|tuned|0.05", ACCENT, "o"),
+    ("LTT α=0.10, RF point", "rf|ltt|0.1", ACCENT, "s"),
+    ("CRC α=0.10, q0.25 head", "q25|crc|0.1", CLS["edfa"], "o"),
+    ("CRC α=0.10, RF point", "rf|crc|0.1", CLS["edfa"], "s"),
+    ("tuned FMR≤0.10, routed midpoint", "routed_mid|tuned|0.1", "#777777", "D"),
+]
 
-    Left: certified operating points under both guarantee semantics on the
-    miss/lead plane — LTT (E1.10, high-probability) vs CRC (E1.14,
-    expectation-level) vs the uncertified fixed rule. Grouped split.
-    Right: the recurrence fingerprint — per-trajectory baseline OSNR vs
-    lightpath length, colored by class (368x between/within separation).
-    Fingerprint data cached to figs/data/fingerprint.json (deterministic
-    groupby over the raw benchmark; no model involved)."""
+
+def f2():
+    """R1: migration policies on the FMR/miss plane over the 25 repeated
+    resplits (results/r1_ed); legend wording matches Table III."""
     ed = load("r1_ed")["across_resplits"]
+    fig, ax = plt.subplots(figsize=(3.5, 3.1))
+    for lab, k, col, m in POLICY_LABELS:
+        fx, my = ed[k]["fmr_lp"], ed[k]["miss_rate"]
+        ax.errorbar(fx["median"], my["median"],
+                    xerr=[[fx["median"] - fx["p5_p95"][0]], [fx["p5_p95"][1] - fx["median"]]],
+                    yerr=[[my["median"] - my["p5_p95"][0]], [my["p5_p95"][1] - my["median"]]],
+                    fmt=m, color=col, ms=6, capsize=2, lw=0.8, label=lab, zorder=3)
+    ax.set_xlabel("lightpath false-migration rate (test)")
+    ax.set_ylabel("miss rate (test)")
+    ax.grid(alpha=0.3, lw=0.5)
+    ax.legend(fontsize=6.0, frameon=False, loc="upper center",
+              bbox_to_anchor=(0.5, -0.2), ncol=1)
+    fig.savefig(FIGS / "F2_policies.pdf")
+    plt.close(fig)
+
+
+def f9():
+    """R1: the recurrence fingerprint (baseline OSNR vs lightpath length),
+    its own figure in the recurrence section. Data: figs/data/fingerprint.json
+    (deterministic groupby over the raw benchmark; no model involved)."""
     cache = DATA / "fingerprint.json"
     if not cache.exists():
         from common.data_loader import load_real
@@ -393,54 +421,28 @@ def f2():
     d = json.loads(cache.read_text())
     L = np.asarray(d["length"]); B = np.asarray(d["baseline_osnr"])
     K = np.asarray(d["class"])
-
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.0, 3.2))
-    # ---- left (R1): policies on the FMR/miss plane, 25 repeated resplits ----
-    pol = [("fixed 60-s rule", "routed_mid|fixed60|-", "#000000", "X"),
-           ("LTT α=0.10 = tuned FMR≤0.05 (q50)", "q50|ltt|0.1", ACCENT, "o"),
-           ("LTT α=0.10, RF score", "rf|ltt|0.1", ACCENT, "s"),
-           ("CRC α=0.10 (q25)", "q25|crc|0.1", CLS["edfa"], "o"),
-           ("CRC α=0.10, RF score", "rf|crc|0.1", CLS["edfa"], "s"),
-           ("tuned FMR≤0.10 (routed mid)", "routed_mid|tuned|0.1", "#777777", "D")]
-    for lab, k, col, m in pol:
-        fx, my = ed[k]["fmr_lp"], ed[k]["miss_rate"]
-        ax1.errorbar(fx["median"], my["median"],
-                     xerr=[[fx["median"] - fx["p5_p95"][0]], [fx["p5_p95"][1] - fx["median"]]],
-                     yerr=[[my["median"] - my["p5_p95"][0]], [my["p5_p95"][1] - my["median"]]],
-                     fmt=m, color=col, ms=6, capsize=2, lw=0.8, label=lab, zorder=3)
-    ax1.set_xlabel("lightpath false-migration rate (test)")
-    ax1.set_ylabel("miss rate (test)")
-    ax1.grid(alpha=0.3, lw=0.5)
-    ax1.legend(fontsize=6.0, frameon=False, loc="upper right")
-    ax1.set_title("policies: median [5th, 95th pct], 25 resplits", fontsize=8.5)
-    # ---- right: the recurrence fingerprint --------------------------------
-    # no-failure/ECL/EDFA siblings coincide to <= 0.04 dB, so their points
-    # overlay into one curve — that IS the finding; annotate it rather than
-    # pretend three visible clouds exist
+    fig, ax = plt.subplots(figsize=(3.5, 2.9))
     for cls_name in ("edfa", "ecl", "no_failure", "nli"):
         m = K == cls_name
-        ax2.scatter(L[m], B[m], s=1.2, color=CLS[cls_name], alpha=0.45,
-                    label=cls_name.replace("_", "-"), rasterized=True)
-    ax2.annotate("upper curve: no-failure, ECL and\nEDFA siblings coincide "
-                 "(≤0.04 dB)", xy=(1500, 19.6), xytext=(2100, 22.6),
-                 fontsize=6.6, arrowprops=dict(arrowstyle="->", lw=0.7))
-    ax2.annotate("NLI siblings shifted −1.6 dB", xy=(1500, 17.4),
-                 xytext=(2500, 15.6), fontsize=6.6,
-                 arrowprops=dict(arrowstyle="->", lw=0.7))
-    ax2.annotate("368× between/within separation:\nbaseline OSNR is a "
-                 "plant fingerprint", xy=(230, 14.4), fontsize=6.6)
-    ax2.set_xlabel("lightpath length (km)")
-    ax2.set_ylabel("baseline OSNR (dB, mean of first 10 s)")
-    ax2.grid(alpha=0.3, lw=0.5)
-    ax2.legend(fontsize=6.3, frameon=False, loc="upper right",
-               markerscale=6, handletextpad=0.3)
-    ax2.set_title("the recurrence fingerprint", fontsize=8.5)
-    fig.savefig(FIGS / "F2_certification_cost.pdf", dpi=300)
+        ax.scatter(L[m], B[m], s=1.2, color=CLS[cls_name], alpha=0.45,
+                   label=cls_name.replace("_", "-"), rasterized=True)
+    ax.annotate("no-failure, ECL, EDFA\nsiblings coincide (≤0.04 dB)",
+                xy=(1500, 19.7), xytext=(2350, 25.4), fontsize=6.4,
+                arrowprops=dict(arrowstyle="->", lw=0.6))
+    ax.annotate("NLI siblings\nshifted −1.6 dB", xy=(2200, 16.2),
+                xytext=(3200, 21.3), fontsize=6.4,
+                arrowprops=dict(arrowstyle="->", lw=0.6))
+    ax.set_xlabel("lightpath length (km)")
+    ax.set_ylabel("baseline OSNR (dB, mean of first 10 s)")
+    ax.grid(alpha=0.3, lw=0.5)
+    ax.legend(fontsize=6.3, frameon=False, loc="lower left",
+              markerscale=6, handletextpad=0.3)
+    fig.savefig(FIGS / "F9_fingerprint.pdf", dpi=300)
     plt.close(fig)
 
 
 if __name__ == "__main__":
-    for fn in (f0, f1, f3, f4, f5, f6, f7, f8, f2):  # F2 last (loads raw data once)
+    for fn in (f0, f1, f3, f5, f6, f8, f2, f9):  # F2 last (loads raw data once)
         print(f"[figs] {fn.__name__}", file=sys.stderr, flush=True)
         try:
             fn()

@@ -44,10 +44,11 @@ def mr(d, nd=3):
 
 
 def table(label, caption, colspec, head, rows, size="\\small", fit=False):
-    """IEEEtran two-column layout. fit=True: full-width table* (wide tables);
-    otherwise a one-column table. Either way the tabular is shrunk (never
-    enlarged) to the available width with adjustbox."""
-    env, width = ("table*", "\\textwidth") if fit else ("table", "\\columnwidth")
+    """Single-column Springer Nature layout: every table is table* (sn-jnl
+    wraps plain `table` in threeparttable, which breaks adjustbox); the
+    tabular is shrunk (never enlarged) to the text width. `fit` is kept for
+    call compatibility."""
+    env, width = "table*", "\\textwidth"
     tab = (f"\\begin{{adjustbox}}{{max width={width}}}\n"
            f"\\begin{{tabular}}{{{colspec}}}\n\\toprule\n{head} \\\\\n\\midrule\n"
            + "\n".join(rows) + "\n\\bottomrule\n\\end{tabular}\n\\end{adjustbox}")
@@ -60,10 +61,16 @@ def table(label, caption, colspec, head, rows, size="\\small", fit=False):
 def t1_pointpred():
     old, new = load("e1.1_oldsplit"), load("e1.1")
     b = load("r1_ei_baselines")["grouped_split_seed42"]["target_cap_900"]["rows"]
-    rows = [
-        f"RF \\cite{{predecessor}}, trajectory-level split (10 seeds) & "
+    rows = []
+    ps = RES / "r1_predsplit" / "result.json"
+    if ps.exists():
+        p = json.loads(ps.read_text())
+        rows.append(f"RF, original trajectory-level partition of ref.~\\citenum{{predecessor}} "
+                    f"(10 seeds) & {p['mae_mean']:.2f} {ci(p['mae_ci'], 2)} & --- \\\\")
+    rows += [
+        f"RF, trajectory-level split of this re-implementation (10 seeds) & "
         f"{old['mae_mean']:.2f} {ci(old['mae_ci'], 2)} & {old['approaching_mae']:.2f} \\\\",
-        f"RF \\cite{{predecessor}}, lightpath-grouped split (10 seeds) & "
+        f"RF, lightpath-grouped split (10 seeds) & "
         f"{new['mae_mean']:.2f} {ci(new['mae_ci'], 2)} & {new['approaching_mae']:.2f} \\\\",
         "\\midrule"]
     for cap in (300, 900):
@@ -79,10 +86,12 @@ def t1_pointpred():
     body = table(
         "tab:pointpred",
         "Point prediction on the test partition (604 trajectories, 537{,}560 "
-        "samples; label capped at 900\\,s). Heuristics are the functions of "
-        "\\cite{predecessor} run unchanged, with their default 300\\,s fallback "
-        "and with the fallback set to the label cap. Heuristic and constant rows: "
-        "lightpath-grouped split.",
+        "samples; label capped at 900\\,s). RF: the random-forest predictor of "
+        "ref.~\\citenum{predecessor}; each row names the partition it is trained "
+        "and tested on. Heuristics: the functions of ref.~\\citenum{predecessor} "
+        "run unchanged, with their default 300\\,s fallback and with the fallback "
+        "set to the label cap. Heuristic and constant rows: lightpath-grouped "
+        "split.",
         "lcc", "Predictor & MAE, all samples (s) & MAE, $y<900$ (s)", rows)
     write("tab_r1_pointpred.tex",
           "results/e1.1_oldsplit, e1.1, r1_ei_baselines", body)
@@ -116,11 +125,12 @@ def t2_intervals():
             f"{acr_ii} & {f(p['all_timestep_traj_coverage'])} & {w} & "
             f"{f(p['frac_lower_bound_gt_budget'])} \\\\")
     n = s42["cqr_e1.4"]["ii_failing_prefailure"]
+    ns = f"{n['n_samples']:,}".replace(",", "{,}")
     body = table(
         "tab:intervals",
         "Interval methods at $\\alpha=0.10$, split 42: observed coverage; the "
         "Guarantee column names the proved event. (i): all test samples. "
-        f"(ii): failing trajectories before failure ({n['n_samples']}\\,samples, "
+        f"(ii): failing trajectories before failure ({ns} samples, "
         f"{n['n_trajectories']} trajectories, {n['n_lightpaths']} lightpaths), "
         "with lightpath-clustered 95\\% CI and median [5th, 95th pct] over 25 "
         "resplits. LPB rows cover the window $t\\le\\tau-c_0$.",
@@ -131,9 +141,11 @@ def t2_intervals():
     write("tab_r1_intervals.tex", "results/r1_ea, r1_eg", body)
 
 
-POLICIES = [
-    ("fixed 60\\,s rule \\cite{predecessor}", "routed_mid|fixed60|-", "routed midpoint"),
+POLICIES = [   # (policy, result key, score) — Fig. policies uses the same wording
+    ("fixed 60\\,s rule (ref.~\\citenum{predecessor})", "routed_mid|fixed60|-", "routed midpoint"),
     ("tuned, FMR$\\le$0.05", "routed_mid|tuned|0.05", "routed midpoint"),
+    ("tuned, FMR$\\le$0.05", "q50|tuned|0.05", "$q_{0.50}$ head"),
+    ("tuned, FMR$\\le$0.05", "rf|tuned|0.05", "RF point"),
     ("tuned, FMR$\\le$0.10", "routed_mid|tuned|0.1", "routed midpoint"),
     ("LTT, $\\alpha_{\\mathrm{risk}}=0.10$", "q25|ltt|0.1", "$q_{0.25}$ head"),
     ("LTT, $\\alpha_{\\mathrm{risk}}=0.10$", "q50|ltt|0.1", "$q_{0.50}$ head"),
@@ -152,22 +164,25 @@ def t3_policies():
     for name, k, score in POLICIES:
         d = ed[k]
         if k in pr:
-            pm, pf = pr[k]["miss_rate"], pr[k]["fmr_lp"]
+            pm, pf, pl = pr[k]["miss_rate"], pr[k]["fmr_lp"], pr[k]["lead_mean"]
             cnt = (f"{pf['n_policy_better']}/{pf['n_policy_worse']} & "
-                   f"{pm['n_policy_better']}/{pm['n_policy_worse']}")
+                   f"{pm['n_policy_better']}/{pm['n_policy_worse']} & "
+                   f"{pl['n_policy_better']}/{pl['n_policy_worse']}")
         else:
-            cnt = "--- & ---"
+            cnt = "--- & --- & ---"
         rows.append(f"{name} & {score} & {mr(d['fmr_lp'])} & {mr(d['miss_rate'])} & "
                     f"{mr(d['lead_mean'], 1)} & {cnt} \\\\")
     body = table(
         "tab:policies",
         "Migration policies over 25 repeated resplits (test partition, 151 "
-        "lightpaths): median [5th, 95th pct]. Last two columns: resplits in "
-        "which the policy has lower/higher FMR, and lower/higher miss rate, "
-        "than the fixed rule.",
-        "llccccc",
+        "lightpaths): median [5th, 95th pct]. Last three columns, paired with "
+        "the fixed rule on the same resplit: number of resplits in which the "
+        "policy is better/worse (FMR $<$/$>$: lower/higher FMR; Miss $<$/$>$: "
+        "lower/higher miss rate; Lead $>$/$<$: longer/shorter mean lead); "
+        "resplits with equal values are excluded.",
+        "llcccccc",
         "Policy & Score & Lightpath FMR & Miss rate & Mean lead (s) & "
-        "FMR $<$/$>$ & Miss $<$/$>$",
+        "FMR $<$/$>$ & Miss $<$/$>$ & Lead $>$/$<$",
         rows, size="\\small\\setlength{\\tabcolsep}{3pt}", fit=True)
     write("tab_r1_policies.tex", "results/r1_ed, r1_ed_paired", body)
 
@@ -193,7 +208,9 @@ def t4_selection():
         "tab:selection",
         "Selection-aware deployment over 25 resplits: the cell is chosen on one "
         "half of the validation lightpaths and certified on the other. A "
-        "resplit with no deployable gate counts as miss rate 1. Median [5th, "
+        "resplit with no deployable gate counts as miss rate 1. Miss, "
+        "catchable: miss rate among failures with $t_{\\mathrm{fail}}>12$\\,s, "
+        "the earliest failure a three-poll alarm can precede. Median [5th, "
         "95th pct].",
         "lcccc",
         "Procedure & Deployable & Test FMR & Miss rate & Miss, catchable",
@@ -253,9 +270,11 @@ def s_branches():
     write("tab_si_branches.tex", "results/r1_eb", table(
         "tab:branches",
         "Treatment A by routing branch, split 42, with the median [5th, 95th "
-        "pct] over 25 resplits. Failing trajectories with at least one sample "
-        f"routed to the cap: {u['n_failing_trajectories_affected']} of "
-        f"{u['n_failing_trajectories']} (split 42).",
+        "pct] over 25 resplits. Failing trajectories with at least one "
+        "pre-failure sample routed to the cap: "
+        f"{u['n_failing_trajectories_affected']} of the "
+        f"{u['n_failing_trajectories_with_prefailure_samples']} failing "
+        "trajectories that have pre-failure samples (split 42).",
         "lccccc",
         "Branch & Samples & Failing, pre-failure & Coverage & Cov., failing & "
         "Cov., failing (resplits)", rows, size="\\footnotesize"))

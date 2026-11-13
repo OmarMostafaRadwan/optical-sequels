@@ -1,4 +1,81 @@
 {
+ "routed_mid_tuned005_vs_q50_ltt010": {
+  "n": 25,
+  "n_identical": {
+   "lambda": 25,
+   "fmr_lp": 25,
+   "miss_rate": 23,
+   "n_caught": 23,
+   "lead_mean": 18
+  },
+  "differences": [
+   {
+    "split_seed": 46,
+    "lead_mean": [
+     32.96,
+     33.01714285714286
+    ]
+   },
+   {
+    "split_seed": 47,
+    "lead_mean": [
+     34.59659090909091,
+     34.78409090909091
+    ]
+   },
+   {
+    "split_seed": 48,
+    "lead_mean": [
+     41.07222222222222,
+     41.09444444444444
+    ]
+   },
+   {
+    "split_seed": 53,
+    "lead_mean": [
+     36.02906976744186,
+     36.098837209302324
+    ]
+   },
+   {
+    "split_seed": 61,
+    "miss_rate": [
+     0.23979591836734693,
+     0.23469387755102045
+    ],
+    "n_caught": [
+     149.0,
+     150.0
+    ],
+    "lead_mean": [
+     27.610738255033556,
+     27.56
+    ]
+   },
+   {
+    "split_seed": 63,
+    "lead_mean": [
+     48.850828729281766,
+     48.87292817679558
+    ]
+   },
+   {
+    "split_seed": 65,
+    "miss_rate": [
+     0.30102040816326525,
+     0.2908163265306123
+    ],
+    "n_caught": [
+     137.0,
+     139.0
+    ],
+    "lead_mean": [
+     26.291970802919707,
+     25.97841726618705
+    ]
+   }
+  ]
+ },
  "item": "E-D paired comparisons vs the fixed 60-s rule",
  "reference_policy": "routed_mid|fixed60|-",
  "difference": "policy minus fixed rule, per resplit; summaries over resplits",
@@ -2997,6 +3074,6 @@
  ],
  "model_seed": 0,
  "protocol": "derived from results/r1_ed per-split rows",
- "git_commit": "6078f95a23ef851e8f1bc2653809dfdba7a2dd4b",
+ "git_commit": "9cad91c62ba97e6054381f8442fef3aa60cbe1bd",
  "data": "REAL"
 }

@@ -1,0 +1,49 @@
+{
+ "item": "E1.1 RF on the predecessor's original trajectory-level partition",
+ "split_file": "splits/split_predecessor_original.json",
+ "row_check_vs_predecessor_test_arrays": {
+  "same_trajectory_rows": true,
+  "max_abs_diff_y": 0.0,
+  "max_abs_diff_current_osnr": 9.536742666682585e-07,
+  "n_test_rows": 537560
+ },
+ "seeds": [
+  0,
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9
+ ],
+ "mae_per_seed": [
+  73.31058827927362,
+  73.27460914129496,
+  73.23426437860513,
+  73.32890088985822,
+  73.27568663512706,
+  73.2472772808989,
+  73.22634655053143,
+  73.20820325383738,
+  73.23991920749364,
+  73.18957190316428
+ ],
+ "mae_mean": 73.25353675200847,
+ "mae_ci": [
+  73.22212680789784,
+  73.2849466961191
+ ],
+ "published_mae_predecessor": 73.23,
+ "censored_frac_test": 0.6374172185430463,
+ "split": "lightpath-grouped (make_split_grouped), seeds 42",
+ "split_seeds": [
+  42
+ ],
+ "model_seed": 0,
+ "protocol": "predecessor's saved trajectory-level partition; E1.1 RF, 10 seeds",
+ "git_commit": "9cad91c62ba97e6054381f8442fef3aa60cbe1bd",
+ "data": "REAL"
+}

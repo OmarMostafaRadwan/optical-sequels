@@ -26,9 +26,26 @@ def run(cmd):
 
 
 def main():
+    # The author list is unchanged; only its template markup changed (IEEE
+    # \author{...} -> Springer Nature \author/\affil). Remove the old block
+    # from the comparison copy so the authors are not shown as deleted.
+    old = OLD.read_text(encoding="utf-8")
+    a = old.index("\\author{")
+    b = old.index("\\maketitle", a)
+    old = old[:a] + old[b:]
+    # same structure as the template: \abstract{...} before \maketitle
+    i = old.index("\\begin{abstract}")
+    j = old.index("\\end{abstract}") + len("\\end{abstract}")
+    abs_txt = old[i + len("\\begin{abstract}"):j - len("\\end{abstract}")].strip()
+    old = old[:i] + old[j:]
+    m = old.index("\\maketitle")
+    old = old[:m] + "\\abstract{" + abs_txt + "}\n\n" + old[m:]
+    cmp_old = HERE / "diff" / "main_submitted_cmp.tex"
+    cmp_old.write_text(old, encoding="utf-8", newline="\n")
     r = run(["latexdiff-so", "--flatten", "--math-markup=0", "--type=CFONT",
+             "--append-textcmd=abstract",
              "--config=PICTUREENV=(?:picture|DIFnomarkup|table|tabular|figure|IEEEkeywords)[\\w\\d*@]*",
-             str(OLD.relative_to(HERE)), "main.tex"])
+             str(cmp_old.relative_to(HERE)), "main.tex"])
     d = r.stdout
     new = NEW.read_text(encoding="utf-8")
     if "\\date{}" in new:      # only needed when the author block was re-broken

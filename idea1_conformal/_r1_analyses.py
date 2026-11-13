@@ -519,6 +519,9 @@ def run_eb(splits):
             "n_samples": int(m1.sum()),
             "coverage": float(cov[m1].mean()) if m1.any() else None,
             "n_failing_trajectories_affected": int(((br == "cap_[tau,tau]") & pre).any(1).sum()),
+            # denominator of the line above: failing trajectories that HAVE
+            # pre-failure samples (t_fail > 10, the first scored time point)
+            "n_failing_trajectories_with_prefailure_samples": int(pre.any(1).sum()),
             "n_failing_trajectories": int(T.fail.sum())}
         rows.append(r)
         if s == 42 and abs(r["overall_coverage"]
@@ -1198,7 +1201,21 @@ def run_ed_paired(splits):
             a, b = p["policies"][f"{sc}|ltt|0.1"], p["policies"][f"{sc}|tuned|0.05"]
             same.append(a.get("lambda") == b.get("lambda"))
         ident[sc] = {"n_splits_identical_lambda": int(sum(same)), "n": len(same)}
+    # routed midpoint (tuned, FMR<=0.05) vs raw q50 head (LTT 0.10): the routed
+    # score equals the q50 head except where p_cens >= 0.90 (set to tau, no alarm)
+    cmp_keys = ("lambda", "fmr_lp", "miss_rate", "n_caught", "lead_mean")
+    rm = {"n": len(ps), "n_identical": {}, "differences": []}
+    for k in cmp_keys:
+        rm["n_identical"][k] = int(sum(
+            p["policies"]["routed_mid|tuned|0.05"].get(k) == p["policies"]["q50|ltt|0.1"].get(k)
+            for p in ps))
+    for p in ps:
+        a, b = p["policies"]["routed_mid|tuned|0.05"], p["policies"]["q50|ltt|0.1"]
+        dk = {k: [a.get(k), b.get(k)] for k in cmp_keys if a.get(k) != b.get(k)}
+        if dk:
+            rm["differences"].append({"split_seed": p["split_seed"], **dk})
     save("ed_paired", {
+        "routed_mid_tuned005_vs_q50_ltt010": rm,
         "item": "E-D paired comparisons vs the fixed 60-s rule",
         "reference_policy": fx,
         "difference": "policy minus fixed rule, per resplit; summaries over resplits",
