@@ -41,7 +41,7 @@ lightpaths, each instantiated under four failure classes. Because baseline
 OSNR identifies the lightpath (between-lightpath spread 368 times the
 within-trajectory noise), trajectory-level splits place the same lightpaths in
 training and test; a lightpath-grouped split raises prediction error by
-8.9\% to 16\%, depending on the trajectory-level split, and cuts
+a median of 12.6\% [5th--95th percentile: 2.1\%, 27.5\%] and cuts
 independent calibration units from 302 to 113. For the
 remaining lifetime under right-censoring, a conformal lower prediction bound
 holds at all time points of a randomly drawn test trajectory with probability
@@ -109,8 +109,9 @@ units available for calibrating a risk.
 baseline OSNR separates lightpaths at 368 times the within-trajectory noise;
 under the trajectory-level split of our earlier work, 94.0\% of test
 trajectories have a same-lightpath sibling in training. A lightpath-grouped
-protocol raises the predictor's mean absolute error (MAE) by 8.9\% to 16\%,
-depending on the trajectory-level split, and reduces the independent
+protocol raises the predictor's mean absolute error (MAE) by a median of
+12.6\% [5th--95th percentile: 2.1\%, 27.5\%] over 625 pairs of
+trajectory-level and grouped splits, and reduces the independent
 calibration units for the migration gate from 302 to 113.
 \item Conformal intervals for TTF with explicit targets: conformalized quantile
 regression (CQR) for the capped benchmark label, and a conformal lower
@@ -172,14 +173,16 @@ lightpaths, or 1{,}968/452/604 trajectories, for training/validation/test;
 test censored fraction 0.669) and use this protocol for all results below. The
 predictor of ref.~\citenum{predecessor}, re-implemented from its published
 description, scores 78.04\,s MAE under the trajectory-level split used in this
-re-implementation and 84.95\,s under the grouped split, an increase of 8.9\%
+re-implementation and 84.95\,s under the grouped split
 (Table~\ref{tab:pointpred}). On the original trajectory-level partition of
 ref.~\citenum{predecessor}, recovered from its saved trajectory identifiers,
 the same re-implementation scores 73.25\,s [73.22, 73.28] against the
 published 73.23\,s, so the difference from our 78.04\,s comes from the
-partition, not from the features or the model; against this partition the
-grouped split raises the error by 16\%. The leakage cost therefore depends on
-the trajectory-level split it is measured against. The heuristic baselines of ref.~\citenum{predecessor}, run with their original
+partition, not from the features or the model. These single splits show that
+the leakage cost depends on the split it is measured against, so we measure it
+over 25 trajectory-level splits and the 25 grouped resplits (Methods): the
+median MAE is 71.86\,s and 79.65\,s, and over all 625 pairs the grouped split
+raises the MAE by a median of 12.6\% [5th--95th percentile: 2.1\%, 27.5\%]. The heuristic baselines of ref.~\citenum{predecessor}, run with their original
 code, score 451.16--455.71\,s. That code predicts 300\,s whenever no threshold
 crossing is extrapolated, whereas the label is capped at 900\,s. With the
 fallback set to the label cap they score 154.19--163.76\,s, and a constant
@@ -499,7 +502,12 @@ balanced. The 25 repeated resplits use seeds 42--66 with the same procedure and
 model seed 0; each refit was checked to reproduce the stored certification
 results of every resplit exactly before any new analysis. The trajectory-level
 splits (ref.~\citenum{predecessor} and this re-implementation) are used only
-for the comparison in Table~\ref{tab:pointpred}.
+for the comparison in Table~\ref{tab:pointpred} and for the leakage cost. For
+the latter, 25 trajectory-level splits (seeds 42--66, trajectories shuffled within
+each class and cut 65/15/20\% without regard to lightpath) are each paired with each of
+the 25 grouped resplits; the random forest (model seed 0) is fit on every
+split, and the relative increase in test MAE is summarized over the 625 pairs
+by its median and 5th and 95th percentiles.
 
 \subsection{Conformal calibration and coverage events}
 
