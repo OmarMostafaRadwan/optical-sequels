@@ -72,7 +72,9 @@ def t1_pointpred():
         f"{old['mae_mean']:.2f} {ci(old['mae_ci'], 2)} & {old['approaching_mae']:.2f} \\\\",
         f"RF, lightpath-grouped split (10 seeds) & "
         f"{new['mae_mean']:.2f} {ci(new['mae_ci'], 2)} & {new['approaching_mae']:.2f} \\\\",
-        "\\midrule"]
+        "\\midrule",
+        f"\\multicolumn{{3}}{{l}}{{\\emph{{Original code of ref.~\\citenum{{predecessor}}, "
+        f"lightpath-grouped split}}}} \\\\"]
     for cap in (300, 900):
         for n in ("Moving Average", "Linear Extrapolation", "Simple Threshold"):
             r = b[f"{n} ({'fallback cap'} {cap})"]
@@ -80,21 +82,35 @@ def t1_pointpred():
                         f"{r['mae_approaching']:.2f} \\\\")
         if cap == 300:
             rows.append("\\midrule")
+    ei = load("r1_ei")["measured"]
+    rows += ["\\midrule",
+             f"\\multicolumn{{3}}{{l}}{{\\emph{{Re-implemented from the description in "
+             f"ref.~\\citenum{{predecessor}}}}}} \\\\"]
+    for tag, lab in (("grouped", "lightpath-grouped split"),
+                     ("old_split_bridge", "trajectory-level split of this re-implementation")):
+        for k, n in (("moving_average_ewma", "moving average"),
+                     ("linear_extrapolation", "linear extrapolation"),
+                     ("simple_threshold", "simple threshold")):
+            r = ei[tag][k]
+            rows.append(f"{n}, {lab} & {r['mae']:.2f} & {r['mae_approaching']:.2f} \\\\")
     c = b["constant 900"]
     rows += ["\\midrule",
-             f"constant prediction 900\\,s & {c['mae_all']:.2f} & {c['mae_approaching']:.2f} \\\\"]
+             f"constant prediction 900\\,s, lightpath-grouped split & {c['mae_all']:.2f} & "
+             f"{c['mae_approaching']:.2f} \\\\"]
     body = table(
         "tab:pointpred",
         "Point prediction on the test partition (604 trajectories, 537{,}560 "
         "samples; label capped at 900\\,s). RF: the random-forest predictor of "
         "ref.~\\citenum{predecessor}; each row names the partition it is trained "
-        "and tested on. Heuristics: the functions of ref.~\\citenum{predecessor} "
-        "run unchanged, with their default 300\\,s fallback and with the fallback "
-        "set to the label cap. Heuristic and constant rows: lightpath-grouped "
-        "split.",
+        "and tested on. Original-code heuristics: the functions of "
+        "ref.~\\citenum{predecessor} run unchanged, with their default 300\\,s "
+        "fallback and with the fallback set to the label cap. Re-implemented "
+        "heuristics: written from the method description of "
+        "ref.~\\citenum{predecessor}, with fallback at the 900\\,s cap and a "
+        "prediction of 0 once OSNR is below 15\\,dB.",
         "lcc", "Predictor & MAE, all samples (s) & MAE, $y<900$ (s)", rows)
     write("tab_r1_pointpred.tex",
-          "results/e1.1_oldsplit, e1.1, r1_ei_baselines", body)
+          "results/e1.1_oldsplit, e1.1, r1_ei_baselines, r1_ei", body)
 
 
 def t2_intervals():

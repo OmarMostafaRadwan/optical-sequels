@@ -1143,7 +1143,9 @@ def run_ei(splits=(42,)):
         for name in published:
             p = np.array([pred[int(a)][name][int(b) - 10] for a, b in zip(tids, ts)])
             mae = float(np.abs(p - y).mean())
-            r[name] = {"mae": mae}
+            appr = y < TAU                      # approaching failure (label below the cap)
+            r[name] = {"mae": mae, "mae_approaching": float(np.abs(p - y)[appr].mean()),
+                       "n_samples": int(len(y)), "n_approaching": int(appr.sum())}
         res[tag] = r
     gate = {n: {"reproduced_old_split": res["old_split_bridge"][n]["mae"],
                 "published": v,

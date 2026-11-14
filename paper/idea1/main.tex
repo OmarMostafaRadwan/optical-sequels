@@ -31,7 +31,7 @@
 
 \affil[1]{\orgdiv{Department of Electrical Engineering}, \orgname{Egyptian Academy for Engineering and Advanced Technology (EAEAT)}, \orgaddress{\city{Cairo}, \country{Egypt}}}
 \affil*[2]{\orgdiv{Department of Electrical Engineering}, \orgname{Shoubra Faculty of Engineering, Benha University}, \orgaddress{\country{Egypt}}}
-\affil[3]{\orgdiv{Communication systems Engineering Program}, \orgname{Benha National University}}
+\affil[3]{\orgdiv{Communication systems Engineering Program}, \orgname{Benha National University}, \orgaddress{\country{Egypt}}}
 
 \abstract{Machine-learning predictors of optical soft failures trigger
 automated traffic migration without calibrated error statements. We apply
@@ -182,17 +182,25 @@ partition, not from the features or the model. These single splits show that
 the leakage cost depends on the split it is measured against, so we measure it
 over 25 trajectory-level splits and the 25 grouped resplits (Methods): the
 median MAE is 71.86\,s and 79.65\,s, and over all 625 pairs the grouped split
-raises the MAE by a median of 12.6\% [5th--95th percentile: 2.1\%, 27.5\%]. The heuristic baselines of ref.~\citenum{predecessor}, run with their original
+raises the MAE by a median of 12.6\% [5th--95th percentile: 2.1\%, 27.5\%].
+The heuristic baselines of ref.~\citenum{predecessor}, run with their original
 code, score 451.16--455.71\,s. That code predicts 300\,s whenever no threshold
 crossing is extrapolated, whereas the label is capped at 900\,s. With the
 fallback set to the label cap they score 154.19--163.76\,s, and a constant
-900\,s prediction scores 251.84\,s (Table~\ref{tab:pointpred}). The ratios to
+900\,s prediction scores 251.84\,s (Table~\ref{tab:pointpred}). Heuristics
+re-implemented from the description in ref.~\citenum{predecessor} score
+86.65--93.50\,s on the grouped split (95.42--104.55\,s on the trajectory-level
+split), 1.02--1.10 times the random forest's MAE over all samples but
+164.31--206.12\,s against its 90.26\,s on samples approaching failure; they
+differ from the original code in falling back to the 900\,s cap instead of
+300\,s and in predicting 0 once OSNR is below 15\,dB, a rule the original code
+lacks. The ratios to
 the random forest reported in ref.~\citenum{predecessor} are therefore replaced
 by these measured values.
 
 \input{tables/tab_r1_pointpred}
 
-The mechanism is not specific to the simulator: in a deployed network, baseline
+We expect the mechanism to carry over to deployed networks: there, baseline
 OSNR is set by a route's link budget, which is fixed once the lightpath is
 provisioned, and the same lightpaths are monitored continuously. Field
 telemetry adds noise-figure spread, filtering penalties and drift that the
@@ -475,7 +483,7 @@ should be reported alongside each guarantee.
 
 \linelabel{ln:data}We use version~1 of the Ghosh--Adhya
 benchmark~\cite{ghosh2025dataset}, file
-\url{Lightpath_756_label_4_QoT_dataset_train_900.txt}: 756 lightpaths
+\texttt{Lightpath\_\allowbreak 756\_\allowbreak label\_\allowbreak 4\_\allowbreak QoT\_\allowbreak dataset\_\allowbreak train\_\allowbreak 900.txt}: 756 lightpaths
 $\times$ 4 classes $\times$ 900 samples at 1\,Hz (2{,}721{,}600 records of
 OSNR, BER, laser current and received power). Following
 ref.~\citenum{predecessor}, each time point is described by 15 features: OSNR,
@@ -483,7 +491,7 @@ ref.~\citenum{predecessor}, each time point is described by 15 features: OSNR,
 deviation; after the 10-lag warm-up each trajectory contributes 890 samples
 ($t=10,\dots,899$). Let $t_{\mathrm{fail}}$ be the first time point with OSNR
 $<15$\,dB ($+\infty$ if none). \linelabel{ln:eq}The label coded in
-\url{common/censoring.py} is
+\texttt{common/censoring.py} is
 \begin{equation}\label{eq:target}
   y_t=\min\{\max(t_{\mathrm{fail}}-t,\,0),\,\tau\},\qquad \tau=900~\mathrm{s},
 \end{equation}
@@ -628,7 +636,8 @@ treat them as independent overstate precision; we report no $p$-values, and
 give means with the Nadeau--Bengio corrected interval, whose variance factor
 is $1/J+n_{\mathrm{test}}/n_{\mathrm{train}}$ with $J=25$,
 $n_{\mathrm{test}}=151$ and $n_{\mathrm{train}}=605$
-lightpaths~\cite{nadeau2003inference}. Model-seed variability (5 seeds on split
+lightpaths (492 training plus 113 validation
+lightpaths)~\cite{nadeau2003inference}. Model-seed variability (5 seeds on split
 42) is an order of magnitude smaller than resplit variability (Supplementary
 Table~\ref{S-tab:variance}).
 
@@ -639,7 +648,7 @@ network soft failure dataset} of Ghosh and Adhya~\cite{ghosh2025dataset},
 deposited in Mendeley Data under a CC~BY~4.0 licence and openly accessible at
 \url{https://doi.org/10.17632/y3pspy7j83.1}. This work uses version~1 and,
 within it, the file
-\url{Lightpath_756_label_4_QoT_dataset_train_900.txt}. No new experimental
+\texttt{Lightpath\_\allowbreak 756\_\allowbreak label\_\allowbreak 4\_\allowbreak QoT\_\allowbreak dataset\_\allowbreak train\_\allowbreak 900.txt}. No new experimental
 data were generated. The partitions and result files needed to reproduce every
 reported number are distributed with the code.
 
@@ -650,7 +659,7 @@ result file cited in this paper and the scripts that generate all figures and
 tables are available at
 \url{https://github.com/OmarMostafaRadwan/optical-sequels}, release tag
 \texttt{paper-revision-r1} (results tag \texttt{results-freeze-v7}). The 25
-resplits regenerate from their seeds; \url{REPRO.md} maps every table and
+resplits regenerate from their seeds; \texttt{REPRO.md} maps every table and
 figure to its command and result file.
 
 \backmatter

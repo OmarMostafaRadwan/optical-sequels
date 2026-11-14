@@ -25,24 +25,42 @@
  "measured": {
   "old_split_bridge": {
    "moving_average_ewma": {
-    "mae": 95.41961879959197
+    "mae": 95.41961879959197,
+    "mae_approaching": 191.46038488861598,
+    "n_samples": 537560,
+    "n_approaching": 183340
    },
    "linear_extrapolation": {
-    "mae": 103.06666682533731
+    "mae": 103.06666682533731,
+    "mae_approaching": 217.62349091124892,
+    "n_samples": 537560,
+    "n_approaching": 183340
    },
    "simple_threshold": {
-    "mae": 104.54789331952564
+    "mae": 104.54789331952564,
+    "mae_approaching": 239.59517915267372,
+    "n_samples": 537560,
+    "n_approaching": 183340
    }
   },
   "grouped": {
    "moving_average_ewma": {
-    "mae": 86.65161678915773
+    "mae": 86.65161678915773,
+    "mae_approaching": 164.30683819536836,
+    "n_samples": 537560,
+    "n_approaching": 178000
    },
    "linear_extrapolation": {
-    "mae": 92.38020496312097
+    "mae": 92.38020496312097,
+    "mae_approaching": 187.40026514563806,
+    "n_samples": 537560,
+    "n_approaching": 178000
    },
    "simple_threshold": {
-    "mae": 93.50307624161535
+    "mae": 93.50307624161535,
+    "mae_approaching": 206.12207540003143,
+    "n_samples": 537560,
+    "n_approaching": 178000
    }
   }
  },
@@ -73,6 +91,6 @@
  ],
  "model_seed": 0,
  "protocol": "training-free; old split = comparability bridge only",
- "git_commit": "6078f95a23ef851e8f1bc2653809dfdba7a2dd4b",
+ "git_commit": "5f065a45689f33402488d7e8744b779905d67dac",
  "data": "REAL"
 }

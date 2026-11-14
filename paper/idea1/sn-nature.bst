@@ -1,6 +1,8 @@
 %% R1 local patch (2026-11-13): format.in.ed.booktitle expects the booktitle on
 %% the stack; incollection/inproceedings now push it (format.booktitle) first.
 %% Without this, entries with no editor lose their booktitle.
+%% R1 local patch (2026-11-14): format.inpro.title no longer emphasizes, so
+%% proceedings titles are upright like article titles (Nature style).
 %%
 %% This is file `sn-nature.bst',
 %% generated with the docstrip utility.
@@ -812,7 +814,7 @@ FUNCTION {format.inpro.title}
     { "t" change.case$ }
   if$
   "title" bibinfo.check
- emphasize}
+}
 
 FUNCTION {format.version}
 { version

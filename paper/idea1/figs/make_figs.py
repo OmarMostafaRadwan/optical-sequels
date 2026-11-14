@@ -241,12 +241,6 @@ def f0():
     arrow(51.5, 22, 51.5, 17, "scores", dy=-3.4)
     arrow(61.5, 10, 64.5, 10)
     arrow(81, 10, 84, 10)
-    # calibration feeds the routed interval back up
-    ax.add_patch(FancyArrowPatch((41.5, 12), (30, 12), arrowstyle="-|>",
-                 mutation_scale=8, linewidth=0.9, color="#444444",
-                 linestyle=(0, (3, 2)), zorder=1))
-    ax.text(35.5, 13.2, "calibrated intervals", ha="center", fontsize=5.9,
-            color="#333333")
 
     ax.add_patch(FancyBboxPatch((0.5, 0.6), 27, 8,
                  boxstyle="round,pad=0.4,rounding_size=1.0", linewidth=0,
