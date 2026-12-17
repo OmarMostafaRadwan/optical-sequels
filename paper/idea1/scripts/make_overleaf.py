@@ -1,11 +1,12 @@
 """Package the manuscript as an Overleaf project (Springer Nature template):
 main.tex, supplementary.tex, refs.bib, sn-jnl.cls, sn-nature.bst, figs/,
-tables/, plus a pre-built supplementary.aux so that Overleaf, which compiles
-only main.tex, resolves the Supplementary item numbers (xr).
+tables/. No .aux file is shipped: main.tex cites the Supplementary items by
+number as plain text, so a submission system that rebuilds the PDF from source
+cannot print "??".
 
-Writes paper/idea1_overleaf_r1/ and paper/idea1_overleaf_r1.zip, then
-compiles a fresh copy of the zip exactly as Overleaf would (main.tex only:
-pdflatex, bibtex, pdflatex x2) to prove it is self-contained.
+Writes paper/idea1_springer/ and paper/idea1_springer.zip, then compiles a
+fresh copy of the zip as a submission system would (main.tex only: pdflatex,
+bibtex, pdflatex x2) to prove it is self-contained.
 
 Run from the repo root after build.sh:  python paper/idea1/scripts/make_overleaf.py
 """
@@ -18,8 +19,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 SRC = ROOT / "paper" / "idea1"
-DST = ROOT / "paper" / "idea1_overleaf_r1"
-ZIP = ROOT / "paper" / "idea1_overleaf_r1.zip"
+DST = ROOT / "paper" / "idea1_springer"
+ZIP = ROOT / "paper" / "idea1_springer.zip"
 
 
 def deps(texfile):
@@ -30,8 +31,23 @@ def deps(texfile):
             + [f"figs/{f}" if f.endswith(".pdf") else f"figs/{f}.pdf" for f in figs])
 
 
+def clean(path):
+    """Strip internal notes from the submitted copy: whole-line comments in
+    .tex/.bib (BibTeX and LaTeX ignore them) and the local-patch header of the
+    .bst (kept in the repository copy)."""
+    if path.suffix in (".tex", ".bib"):
+        lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
+        kept = [l for l in lines if not l.lstrip().startswith("%")]
+        path.write_text("".join(kept), encoding="utf-8", newline="\n")
+    elif path.suffix == ".bst":
+        text = path.read_text(encoding="utf-8")
+        i = text.find("%% This is file `sn-nature.bst'")
+        if i > 0:
+            path.write_text(text[i:], encoding="utf-8", newline="\n")
+
+
 def main():
-    files = ["main.tex", "supplementary.tex", "supplementary.aux", "refs.bib",
+    files = ["main.tex", "supplementary.tex", "refs.bib",
              "sn-jnl.cls", "sn-nature.bst"]
     files += deps("main.tex") + deps("supplementary.tex")
     files = list(dict.fromkeys(files))
@@ -40,6 +56,7 @@ def main():
     for f in files:
         (DST / f).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(SRC / f, DST / f)
+        clean(DST / f)
     ZIP.unlink(missing_ok=True)
     with zipfile.ZipFile(ZIP, "w", zipfile.ZIP_DEFLATED) as z:
         for f in sorted(files):

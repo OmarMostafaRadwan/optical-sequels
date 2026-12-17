@@ -1,0 +1,72 @@
+{
+ "item": "R2 refits: RF before-failure MAE on the trajectory-level split; domain-shift coverage before failure",
+ "population_before_failure": "failing trajectories, t < t_fail (y > 0, not censored)",
+ "rf_trajectory_level_split": {
+  "model_seed": 0,
+  "split": "split_seed42.json",
+  "mae_failing_all_samples_reproduced": 110.08414906609872,
+  "mae_before_failure": 201.40368971990864,
+  "n_before_failure": 100113,
+  "n_failing_all_samples": 183340
+ },
+ "shift": {
+  "real_in_domain": {
+   "failing_all_samples_raw_reproduced": {
+    "coverage": 0.9631573033707865,
+    "mean_width": 938.0452436241835,
+    "median_width": 1039.5716552734375,
+    "n": 178000
+   },
+   "before_failure_raw": {
+    "coverage": 0.9200282913028632,
+    "mean_width": 819.1318511320936,
+    "median_width": 868.0499420166016,
+    "n": 82004
+   }
+  },
+  "real_to_synth": {
+   "failing_all_samples_raw_reproduced": {
+    "coverage": 0.5246135552913198,
+    "mean_width": 825.6103719813361,
+    "median_width": 958.050048828125,
+    "n": 8410
+   },
+   "before_failure_raw": {
+    "coverage": 0.21500098173964266,
+    "mean_width": 685.4694139655484,
+    "median_width": 624.0611877441406,
+    "n": 5093
+   }
+  },
+  "synth_in_domain": {
+   "failing_all_samples_raw_reproduced": {
+    "coverage": 0.9895362663495838,
+    "mean_width": 448.1296026032546,
+    "median_width": 478.9373092651367,
+    "n": 8410
+   },
+   "before_failure_raw": {
+    "coverage": 0.9827213822894169,
+    "mean_width": 416.95685832954075,
+    "median_width": 422.5694274902344,
+    "n": 5093
+   }
+  },
+  "synth_to_real": {
+   "failing_all_samples_raw_reproduced": {
+    "coverage": 0.8546966292134831,
+    "mean_width": 476.47192916090034,
+    "median_width": 496.00091552734375,
+    "n": 178000
+   },
+   "before_failure_raw": {
+    "coverage": 0.6846007511828691,
+    "mean_width": 453.61074361358754,
+    "median_width": 464.65269470214844,
+    "n": 82004
+   }
+  }
+ },
+ "git_commit": "42e6338110c99a07abc4f3b31ff2a32ba43d195e",
+ "data": "REAL"
+}

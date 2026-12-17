@@ -1,0 +1,114 @@
+{
+ "item": "R1 final additions from existing result files",
+ "sources": [
+  "results/r1_ed/result.json",
+  "results/r1_leakage/result.json"
+ ],
+ "rf|crc|0.1": {
+  "fmr_lp": {
+   "n": 25,
+   "median": 0.11258278145695365,
+   "iqr": [
+    0.09271523178807947,
+    0.1390728476821192
+   ],
+   "p5_p95": [
+    0.06622516556291391,
+    0.15894039735099338
+   ],
+   "mean": 0.11549668874172184,
+   "min": 0.052980132450331126,
+   "max": 0.18543046357615894
+  },
+  "J": 25,
+  "mean": 0.11549668874172184,
+  "sd": 0.034995055214262674,
+  "naive_t_interval": [
+   0.10105143991755983,
+   0.12994193756588385
+  ],
+  "nadeau_bengio_interval": [
+   0.07662938672357492,
+   0.15436399075986876
+  ],
+  "label": "variability over repeated resplits of one fixed pool of 756 lightpaths; NOT sampling uncertainty across independently collected networks",
+  "n_resplits_fmr_above_fixed_rule": 17
+ },
+ "rf|crc|0.05": {
+  "fmr_lp": {
+   "n": 25,
+   "median": 0.059602649006622516,
+   "iqr": [
+    0.039735099337748346,
+    0.0728476821192053
+   ],
+   "p5_p95": [
+    0.021192052980132454,
+    0.09139072847682117
+   ],
+   "mean": 0.05615894039735099,
+   "min": 0.006622516556291391,
+   "max": 0.09271523178807947
+  },
+  "J": 25,
+  "mean": 0.05615894039735099,
+  "sd": 0.023266940614566075,
+  "naive_t_interval": [
+   0.04655481934377347,
+   0.0657630614509285
+  ],
+  "nadeau_bengio_interval": [
+   0.030317483586731066,
+   0.08200039720797092
+  ],
+  "label": "variability over repeated resplits of one fixed pool of 756 lightpaths; NOT sampling uncertainty across independently collected networks"
+ },
+ "split42_position": {
+  "rf_mae_grouped_s": {
+   "value": 84.94621622932226,
+   "rank_ascending": 22,
+   "of": 25,
+   "percentile": 84.0,
+   "median_over_resplits": 79.64970607630562
+  },
+  "fixed_rule_fmr_lp": {
+   "value": 0.11258278145695365,
+   "rank_ascending": 22,
+   "of": 25,
+   "percentile": 84.0,
+   "median_over_resplits": 0.09933774834437085
+  }
+ },
+ "split": "lightpath-grouped (make_split_grouped), seeds 42-66",
+ "split_seeds": [
+  42,
+  43,
+  44,
+  45,
+  46,
+  47,
+  48,
+  49,
+  50,
+  51,
+  52,
+  53,
+  54,
+  55,
+  56,
+  57,
+  58,
+  59,
+  60,
+  61,
+  62,
+  63,
+  64,
+  65,
+  66
+ ],
+ "model_seed": 0,
+ "protocol": "recomputed from stored per-resplit values; no refitting",
+ "git_commit": "42e6338110c99a07abc4f3b31ff2a32ba43d195e",
+ "data": "REAL"
+}

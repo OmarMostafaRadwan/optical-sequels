@@ -41,6 +41,7 @@ PROTOCOL = {
     "895": "grid max (s)", "899": "last time point", "900": "tau (s)", "1000": "rng offset",
     "2000": "bootstrap resamples", "0.05": "delta / alpha", "0.10": "alpha",
     "2026": "publication year of a cited work",
+    "2018": "publication year of a cited work", "2023": "publication year of a cited work",
     "0.90": "nominal / routing threshold", "0.01": "alpha_risk", "0.25": "q",
     "0.50": "q", "0.75": "q", "0.9": "", "0.95": "CP level", "1.15": "",
     "6.7": "reference budget of [1] (config.PREDECESSOR)", "1.0": "",
@@ -98,6 +99,7 @@ def derived(vals):
     e = ld("r1_ea")["seed42"]
     d["631"] = round(e["treatment_A_star_routed_calibrated"]["i_all_samples"]["mean_width"])
     d["326"] = round(e["treatment_A"]["i_all_samples"]["mean_width"])
+    d["639"] = round(e["treatment_A"]["ii_failing_prefailure"]["mean_width"])   # Table 2 (ii)
     pr = ld("r1_ed_paired")["paired"]
     lead = [pr[k]["lead_mean"]["diff"]["median"] for k in ("q25|ltt|0.1", "q50|ltt|0.1", "q75|ltt|0.1")]
     d["20"] = round(sum(lead) / 3 * -1)                  # "about 20 s shorter"

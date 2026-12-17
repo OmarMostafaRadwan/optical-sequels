@@ -229,18 +229,24 @@ def f0():
     box(41.5, 3, 20, 14, "conformal calibration",
         "one trajectory per\ncalibration lightpath\n$\\hat q$ = "
         "$\\lceil (n{+}1)(1{-}\\alpha)\\rceil$-th score", NEW, "#EAF2F8")
-    box(64.5, 3, 16.5, 14, "risk-controlled gate",
-        "$\\hat\\lambda$ from LTT / CRC\nalarm when $g(x_t) < \\hat\\lambda$\n"
-        "for 3 consecutive polls", NEW, "#EAF2F8")
-    box(84, 3, 15, 14, "IaC migration",
-        "Git → Kubernetes\n→ Terraform\n6.7 s reference [4]", INHERIT, "#F4F4F4")
+    box(64.5, 3, 16.5, 14, "alarm threshold",
+        "$\\hat\\lambda$ from LTT / CRC\nalarm: $g(x_t) < \\hat\\lambda$, 3 polls\n"
+        "last event recorded", NEW, "#EAF2F8")
+    ax.add_patch(FancyBboxPatch((84, 3), 15, 14,
+                 boxstyle="round,pad=0.55,rounding_size=1.2", linewidth=1.1,
+                 edgecolor=INHERIT, facecolor="white", linestyle="--", zorder=2))
+    ax.text(91.5, 17 - 2.6, "IaC migration", ha="center", va="top", fontsize=7.2,
+            fontweight="bold", color="#666666", zorder=3)
+    ax.text(91.5, 17 - 6.3, "design of [4]\nnot executed or\nmeasured here",
+            ha="center", va="top", fontsize=6.0, linespacing=1.35, color="#666666", zorder=3)
 
     arrow(17.5, 29.5, 20.5, 29.5)
     arrow(38.5, 29.5, 41.5, 29.5)
     arrow(61.5, 29.5, 64.5, 29.5)
     arrow(51.5, 22, 51.5, 17, "scores", dy=-3.4)
     arrow(61.5, 10, 64.5, 10)
-    arrow(81, 10, 84, 10)
+    ax.add_patch(FancyArrowPatch((81, 10), (84, 10), arrowstyle="-|>", mutation_scale=8,
+                 linewidth=0.9, color="#999999", linestyle="--", zorder=1))
 
     ax.add_patch(FancyBboxPatch((0.5, 0.6), 27, 8,
                  boxstyle="round,pad=0.4,rounding_size=1.0", linewidth=0,
@@ -249,6 +255,9 @@ def f0():
     ax.text(5.6, 6.3, "inherited from [4]", va="center", fontsize=6.3)
     ax.add_patch(plt.Rectangle((2.2, 2.4), 2.6, 1.5, color=NEW))
     ax.text(5.6, 3.1, "contributed here", va="center", fontsize=6.3)
+    ax.add_patch(FancyBboxPatch((29.2, 2.9), 2.6, 1.5, boxstyle="square,pad=0",
+                 linewidth=0.9, edgecolor=INHERIT, facecolor="white", linestyle="--"))
+    ax.text(32.6, 3.6, "not evaluated", va="center", fontsize=6.3)
     fig.savefig(FIGS / "F0_pipeline.pdf")
     plt.close(fig)
 
@@ -317,6 +326,7 @@ def f6():
     resplit the median LB of caught failures; plotted as the median and the
     5th-95th percentile over resplits, with the median fraction > 6.7 s."""
     a = load("r1_ef")["across_resplits"]
+    qa = load("r2_extra")["warnings_all_failures"]["alarm_time_bound_cells"]
     rows = []
     for rule in ("ltt", "crc"):
         for q in ("0.25", "0.5", "0.75"):
@@ -324,20 +334,26 @@ def f6():
             if d and d["n_resplits_certifiable"]:
                 rows.append((f"{rule.upper()}, q={float(q):.2f}",
                              d["LB_median_caught"], d["frac_LB_gt_budget_caught"],
-                             d["n_resplits_certifiable"]))
+                             qa[f"{rule}|q{float(q):.2f}|0.1"]["qualifying_rate_all_failures"]))
     fig, ax = plt.subplots(figsize=(4.0, 2.8))
-    for i, (name, lb, frac, n) in enumerate(rows):
+    for i, (name, lb, frac, allf) in enumerate(rows):
         y = len(rows) - 1 - i
         color = ACCENT if name.startswith("LTT") else CLS["edfa"]
         ax.plot(lb["p5_p95"], [y, y], lw=3, color=color, alpha=0.45,
                 solid_capstyle="butt")
         ax.scatter(lb["median"], y, s=30, color=color, zorder=3)
-        ax.text(1.02, y, f"{frac['median'] * 100:.0f}% > 6.7 s", va="center",
+        ax.text(1.02, y, f"{frac['median'] * 100:.0f}%", va="center", ha="left",
                 fontsize=6.8, transform=ax.get_yaxis_transform())
+        ax.text(1.22, y, f"{allf['median'] * 100:.1f}%", va="center", ha="left",
+                fontsize=6.8, transform=ax.get_yaxis_transform())
+    ax.text(1.02, len(rows) - 0.45, "> 6.7 s,\nof caught\nbefore\ncrossing", fontsize=5.6,
+            va="bottom", transform=ax.get_yaxis_transform())
+    ax.text(1.22, len(rows) - 0.45, "> 6.7 s,\nof all\nfailing\ntrajectories", fontsize=5.6,
+            va="bottom", transform=ax.get_yaxis_transform())
     ax.axvline(6.7, color="k", ls="--", lw=0.9)
     ax.set_yticks(range(len(rows)))
     ax.set_yticklabels([r[0] for r in reversed(rows)], fontsize=7.3)
-    ax.set_xlabel("median lower bound of caught failures (s)")
+    ax.set_xlabel("median lower bound, failures caught before crossing (s)")
     ax.set_xlim(-1, 45)
     fig.savefig(FIGS / "F6_guaranteed_lead.pdf")
     plt.close(fig)
@@ -420,10 +436,14 @@ def f9():
         m = K == cls_name
         ax.scatter(L[m], B[m], s=1.2, color=CLS[cls_name], alpha=0.45,
                    label=cls_name.replace("_", "-"), rasterized=True)
-    ax.annotate("no-failure, ECL, EDFA\nsiblings coincide (≤0.04 dB)",
+    sib = load("r1_recurrence")["sibling_baseline_diff_db"]
+    ax.annotate("no-failure, ECL, EDFA siblings overlap\n"
+                f"mean |Δ| to no-failure: ECL {sib['ecl_minus_no_failure_mean_abs']:.4f} dB,\n"
+                f"EDFA {sib['edfa_minus_no_failure_mean_abs']:.4f} dB",
                 xy=(1500, 19.7), xytext=(2350, 25.4), fontsize=6.4,
                 arrowprops=dict(arrowstyle="->", lw=0.6))
-    ax.annotate("NLI siblings\nshifted −1.6 dB", xy=(2200, 16.2),
+    ax.annotate(f"NLI siblings: mean\nshift {sib['nli_minus_no_failure_mean']:.1f} dB".replace("-", "−"),
+                xy=(2200, 16.2),
                 xytext=(3200, 21.3), fontsize=6.4,
                 arrowprops=dict(arrowstyle="->", lw=0.6))
     ax.set_xlabel("lightpath length (km)")

@@ -61,72 +61,86 @@ def table(label, caption, colspec, head, rows, size="\\small", fit=False):
 def t1_pointpred():
     old, new = load("e1.1_oldsplit"), load("e1.1")
     b = load("r1_ei_baselines")["grouped_split_seed42"]["target_cap_900"]["rows"]
+    r2 = load("r2_extra")["point_prediction_before_failure"]
+    bf, bfo = r2["grouped_split42"]["mae"], r2["trajectory_level_split"]["mae"]
+    rfo = load("r2_refits")["rf_trajectory_level_split"]["mae_before_failure"]
     rows = []
     ps = RES / "r1_predsplit" / "result.json"
     if ps.exists():
         p = json.loads(ps.read_text())
         rows.append(f"RF, original trajectory-level partition of ref.~\\citenum{{predecessor}} "
-                    f"(10 seeds) & {p['mae_mean']:.2f} {ci(p['mae_ci'], 2)} & --- \\\\")
+                    f"(10 seeds) & {p['mae_mean']:.2f} {ci(p['mae_ci'], 2)} & --- & --- \\\\")
     rows += [
         f"RF, trajectory-level split of this re-implementation (10 seeds) & "
-        f"{old['mae_mean']:.2f} {ci(old['mae_ci'], 2)} & {old['approaching_mae']:.2f} \\\\",
+        f"{old['mae_mean']:.2f} {ci(old['mae_ci'], 2)} & {old['approaching_mae']:.2f} & {rfo:.2f} \\\\",
         f"RF, lightpath-grouped split (10 seeds) & "
-        f"{new['mae_mean']:.2f} {ci(new['mae_ci'], 2)} & {new['approaching_mae']:.2f} \\\\",
+        f"{new['mae_mean']:.2f} {ci(new['mae_ci'], 2)} & {new['approaching_mae']:.2f} & "
+        f"{bf['RF (model seed 0)']:.2f} \\\\",
         "\\midrule",
-        f"\\multicolumn{{3}}{{l}}{{\\emph{{Original code of ref.~\\citenum{{predecessor}}, "
+        f"\\multicolumn{{4}}{{l}}{{\\emph{{Original code of ref.~\\citenum{{predecessor}}, "
         f"lightpath-grouped split}}}} \\\\"]
     for cap in (300, 900):
         for n in ("Moving Average", "Linear Extrapolation", "Simple Threshold"):
-            r = b[f"{n} ({'fallback cap'} {cap})"]
+            key = f"{n} (fallback cap {cap})"
+            r = b[key]
             rows.append(f"{n.lower()}, fallback {cap}\\,s & {r['mae_all']:.2f} & "
-                        f"{r['mae_approaching']:.2f} \\\\")
+                        f"{r['mae_approaching']:.2f} & {bf['original code: ' + key]:.2f} \\\\")
         if cap == 300:
             rows.append("\\midrule")
     ei = load("r1_ei")["measured"]
     rows += ["\\midrule",
-             f"\\multicolumn{{3}}{{l}}{{\\emph{{Re-implemented from the description in "
+             f"\\multicolumn{{4}}{{l}}{{\\emph{{Re-implemented from the description in "
              f"ref.~\\citenum{{predecessor}}}}}} \\\\"]
-    for tag, lab in (("grouped", "lightpath-grouped split"),
-                     ("old_split_bridge", "trajectory-level split of this re-implementation")):
+    for tag, lab, src in (("grouped", "lightpath-grouped split", bf),
+                          ("old_split_bridge", "trajectory-level split of this re-implementation", bfo)):
         for k, n in (("moving_average_ewma", "moving average"),
                      ("linear_extrapolation", "linear extrapolation"),
                      ("simple_threshold", "simple threshold")):
             r = ei[tag][k]
-            rows.append(f"{n}, {lab} & {r['mae']:.2f} & {r['mae_approaching']:.2f} \\\\")
+            rows.append(f"{n}, {lab} & {r['mae']:.2f} & {r['mae_approaching']:.2f} & "
+                        f"{src['re-implemented: ' + k]:.2f} \\\\")
     c = b["constant 900"]
     rows += ["\\midrule",
              f"constant prediction 900\\,s, lightpath-grouped split & {c['mae_all']:.2f} & "
-             f"{c['mae_approaching']:.2f} \\\\"]
+             f"{c['mae_approaching']:.2f} & {bf['constant 900']:.2f} \\\\"]
+    nf = f"{r2['grouped_split42']['n_failing_all_samples']:,}".replace(",", "{,}")
+    nb = f"{r2['grouped_split42']['n_samples']:,}".replace(",", "{,}")
     body = table(
         "tab:pointpred",
         "Point prediction on the test partition (604 trajectories, 537{,}560 "
         "samples; label capped at 900\\,s). RF: the random-forest predictor of "
         "ref.~\\citenum{predecessor}; each row names the partition it is trained "
-        "and tested on. Original-code heuristics: the functions of "
+        "and tested on. Failing, all samples: every sample of the trajectories "
+        f"that cross 15\\,dB ({nf} on the grouped split), including the samples "
+        "after the crossing, whose label is 0. Before failure: the samples of "
+        f"those trajectories before the crossing ({nb}). In both failing columns "
+        "the RF rows use model seed 0. Original-code heuristics: the functions of "
         "ref.~\\citenum{predecessor} run unchanged, with their default 300\\,s "
         "fallback and with the fallback set to the label cap. Re-implemented "
         "heuristics: written from the method description of "
         "ref.~\\citenum{predecessor}, with fallback at the 900\\,s cap and a "
         "prediction of 0 once OSNR is below 15\\,dB.",
-        "lcc", "Predictor & MAE, all samples (s) & MAE, $y<900$ (s)", rows)
+        "lccc", "Predictor & MAE, all samples (s) & MAE, failing, all samples (s) & "
+        "MAE, before failure (s)", rows)
     write("tab_r1_pointpred.tex",
-          "results/e1.1_oldsplit, e1.1, r1_ei_baselines, r1_ei", body)
+          "results/e1.1_oldsplit, e1.1, r1_ei_baselines, r1_ei, r2_extra, r2_refits", body)
 
 
 def t2_intervals():
     ea, eg = load("r1_ea"), load("r1_eg")
     s42, acr = ea["seed42"], ea["across_resplits"]
-    spec = [("CQR", "cqr_e1.4", "trajectory"),
-            ("Treatment A (routed)", "treatment_A", "none (heuristic)"),
-            ("A$^*$ (routed, conformal score)", "treatment_A_star_routed_calibrated", "trajectory"),
-            ("Treatment B, $[\\tau-t,\\infty)$", "treatment_B_corrected", "trajectory"),
-            ("Mondrian, predicted class", None, "per predicted class"),
-            ("Mondrian, oracle class (diag.)", "mondrian_oracle_class", "per class (oracle)"),
-            ("LPB, $c_0=60$\\,s", "lpb_T2_c0_60", "trajectory (T2)"),
-            ("LPB, $c_0=120$\\,s", "lpb_T2_c0_120", "trajectory (T2)"),
-            ("LPB, $c_0=300$\\,s", "lpb_T2_c0_300", "trajectory (T2)")]
+    IN, B, L = "$y\\in[l,u]$", "$y\\in[l,u]$; cens.: $u\\ge\\tau-t$", "$T\\ge L$; cens.: met"
+    spec = [("CQR", "cqr_e1.4", "trajectory", IN),
+            ("Treatment A (routed)", "treatment_A", "none (heuristic)", IN),
+            ("A$^*$ (routed, conformal score)", "treatment_A_star_routed_calibrated", "trajectory", IN),
+            ("Treatment B, $[\\tau-t,\\infty)$", "treatment_B_corrected", "trajectory", B),
+            ("Mondrian, predicted class", None, "per predicted class", IN),
+            ("Mondrian, oracle class (diag.)", "mondrian_oracle_class", "per class (oracle)", IN),
+            ("LPB, $c_0=60$\\,s", "lpb_T2_c0_60", "trajectory (T2)", L),
+            ("LPB, $c_0=120$\\,s", "lpb_T2_c0_120", "trajectory (T2)", L),
+            ("LPB, $c_0=300$\\,s", "lpb_T2_c0_300", "trajectory (T2)", L)]
     rows = []
-    for name, key, guar in spec:
+    for name, key, guar, ev in spec:
         if key is None:
             a = eg["predicted_class_operational"]["overall"]
             p = eg["predicted_class_operational"]["failing_prefailure"]
@@ -136,7 +150,7 @@ def t2_intervals():
             acr_ii = mr(acr[key]["ii_failing_prefailure"]["coverage"])
         w = f"{p['mean_width']:.0f}" if "mean_width" in p else "one-sided"
         rows.append(
-            f"{name} & {guar} & {f(a['coverage'])} & "
+            f"{name} & {guar} & {ev} & {f(a['coverage'])} & "
             f"{f(p['coverage'])} {ci(p['coverage_ci95_lightpath_clustered'])} & "
             f"{acr_ii} & {f(p['all_timestep_traj_coverage'])} & {w} & "
             f"{f(p['frac_lower_bound_gt_budget'])} \\\\")
@@ -145,13 +159,20 @@ def t2_intervals():
     body = table(
         "tab:intervals",
         "Interval methods at $\\alpha=0.10$, split 42: observed coverage; the "
-        "Guarantee column names the proved event. (i): all test samples. "
+        "Guarantee column names the proved event, and the Event column the "
+        "event scored as covered in (i), where $y$ is the T1 label, $[l,u]$ the "
+        "interval, $T$ the remaining lifetime and $L$ the lower bound. For "
+        "censored samples (non-failing trajectories) Treatment B scores only "
+        "whether the upper end reaches the censoring boundary $\\tau-t$, and the "
+        "LPB event holds by construction, because $T>\\tau-t\\ge c_0\\ge L$; "
+        "neither verifies the unknown lifetime. (i): all test samples. "
         f"(ii): failing trajectories before failure ({ns} samples, "
         f"{n['n_trajectories']} trajectories, {n['n_lightpaths']} lightpaths), "
         "with lightpath-clustered 95\\% CI and median [5th, 95th pct] over 25 "
-        "resplits. LPB rows cover the window $t\\le\\tau-c_0$.",
-        "llcccccc",
-        "Method & Guarantee & (i) cov. & (ii) cov. [95\\% CI] & (ii) cov., resplits & "
+        "resplits; (ii) contains only uncensored samples, on which every row "
+        "scores the label itself. LPB rows cover the window $t\\le\\tau-c_0$.",
+        "lllcccccc",
+        "Method & Guarantee & Event in (i) & (i) cov. & (ii) cov. [95\\% CI] & (ii) cov., resplits & "
         "(ii) all-$t$ traj. & (ii) width (s) & (ii) LB$>$6.7\\,s",
         rows, size="\\small\\setlength{\\tabcolsep}{3pt}", fit=True)
     write("tab_r1_intervals.tex", "results/r1_ea, r1_eg", body)
@@ -393,6 +414,7 @@ def s_crc():
 
 def s_lead():
     e = load("r1_ef")
+    qa = load("r2_extra")["warnings_all_failures"]["alarm_time_bound_cells"]
     a = e["across_resplits"]
     c42 = {(c["rule"], c["gate_q"], c["alpha_risk"]): c for c in e["per_split"][0]["cells"]}
     rows = []
@@ -401,7 +423,7 @@ def s_lead():
         q, al = float(q.split("=")[1]), float(al.split("=")[1])
         if not d["n_resplits_certifiable"]:
             rows.append(f"{rule.upper()} & {q:.2f} & {al:.2f} & 0/25 & "
-                        "\\multicolumn{6}{c}{not certifiable} \\\\")
+                        "\\multicolumn{7}{c}{not certifiable} \\\\")
             continue
         c = c42.get((rule, q, al), {})
         s42 = ("---" if not c.get("certifiable") else
@@ -413,16 +435,22 @@ def s_lead():
             f"{d['qhat_side']['median']:.1f} & "
             f"{f(d['coverage_all_alarmed']['median'])} / {f(d['coverage_all_alarmed_unclipped']['median'])} & "
             f"{f(d['coverage_caught_only']['median'])} & "
-            f"{d['LB_median_caught']['median']:.1f} & {f(d['frac_LB_gt_budget_caught']['median'])} \\\\")
+            f"{d['LB_median_caught']['median']:.1f} & {f(d['frac_LB_gt_budget_caught']['median'])} & "
+            f"{f(qa[f'{rule}|q{q:.2f}|{al}']['qualifying_rate_all_failures']['median'])} \\\\")
     write("tab_si_lead.tex", "results/r1_ef", table(
         "tab:lead",
         "Alarm-time lower bound ($1-\\alpha=0.90$), medians over the resplits "
         "where the cell certifies. $n$/rank: V$_2$ calibration scores and the "
         "conformal rank. Coverage (i): all alarmed failing lightpaths, clipped / "
-        "unclipped target; (ii): caught before crossing.",
-        "lllccccccc",
+        "unclipped target; (ii): caught before crossing. LB$>$6.7\\,s (caught): "
+        "fraction of the failures caught before the crossing whose bound exceeds "
+        "6.7\\,s (denominator: failures caught before the crossing). LB$>$6.7\\,s "
+        "(all): alarms before the crossing with bound above 6.7\\,s divided by all "
+        "failing test trajectories, a resplit on which the cell is not certifiable "
+        "counting as zero, median over all 25 resplits.",
+        "lllcccccccc",
         "Rule & $q$ & $\\alpha_{\\mathrm{risk}}$ & Cert. & $n$ / rank & $\\hat q_{\\mathrm{side}}$ & "
-        "Cov. (i) & Cov. (ii) & LB med. (s) & LB$>$6.7\\,s", rows,
+        "Cov. (i) & Cov. (ii) & LB med. (s) & LB$>$6.7\\,s (caught) & LB$>$6.7\\,s (all)", rows,
         size="\\footnotesize\\setlength{\\tabcolsep}{2.5pt}", fit=True))
 
 
@@ -443,18 +471,23 @@ def s_variance():
 
 def s_shift():
     e = load("e1.9")
+    r2 = load("r2_refits")["shift"]
     order = [("benchmark in-domain", "real_in_domain"),
              ("benchmark $\\rightarrow$ synthetic", "real_to_synth"),
              ("synthetic in-domain", "synth_in_domain"),
              ("synthetic $\\rightarrow$ benchmark", "synth_to_real")]
     rows = [f"{lab} & {f(e[k]['raw']['coverage'],4)} & "
             f"{f(e[k]['clipped_to_tau_eval']['coverage'],4)} & "
-            f"{f(e[k]['approaching_only_raw']['coverage'],4)} \\\\" for lab, k in order]
-    write("tab_si_shift.tex", "results/e1.9", table(
+            f"{f(e[k]['approaching_only_raw']['coverage'],4)} & "
+            f"{f(r2[k]['before_failure_raw']['coverage'],4)} \\\\" for lab, k in order]
+    write("tab_si_shift.tex", "results/e1.9, r2_refits", table(
         "tab:shift",
         "CQR coverage under cross-domain shift (nominal 0.90); ``clipped'' "
-        "projects intervals onto the evaluation domain's $[0,\\tau]$.",
-        "lccc", "Direction & Raw & Clipped & Approaching-only", rows))
+        "projects intervals onto the evaluation domain's $[0,\\tau]$. Failing, all "
+        "samples: every sample of the trajectories that cross the threshold, "
+        "including those after the crossing; before failure: only the samples "
+        "before the crossing (raw intervals).",
+        "lcccc", "Direction & Raw & Clipped & Failing, all samples & Before failure", rows))
 
 
 def s_classpop():

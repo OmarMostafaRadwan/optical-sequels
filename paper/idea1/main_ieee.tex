@@ -1,0 +1,808 @@
+\documentclass[journal]{IEEEtran}
+
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{adjustbox}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{figs/}}
+\newcommand{\linelabel}[1]{}
+\newcommand{\citenum}[1]{\cite{#1}}
+\providecommand{\doi}[1]{\url{https://doi.org/#1}}
+
+\begin{document}
+
+\title{Conformal prediction and risk-controlled alarm thresholds for optical soft-failure warnings: lightpath recurrence and sample-size limits on a simulator benchmark}
+
+\author{Ola~Mohammed~Ali\textsuperscript{1},
+Omar~Mostafa~A.~Radwan\textsuperscript{1},
+Ali~Mostafa~A.~Radwan\textsuperscript{1},
+and M.~M.~Elsherbini\textsuperscript{2,3,*}
+
+\vspace{0.3cm}
+
+\textsuperscript{1}Department of Electrical Engineering,
+Egyptian Academy for Engineering and Advanced Technology (EAEAT), Cairo, Egypt\\
+\textsuperscript{2}Department of Electrical Engineering,
+Shoubra Faculty of Engineering, Benha University, Egypt\\
+\textsuperscript{3}Communication systems Engineering Program,
+Benha National University, Egypt\\
+ola.m@eaeat.edu.eg, omar12mos12radwan@gmail.com, alimosamin@gmail.com\\
+\textsuperscript{*}Corresponding author: motaz.ali@feng.bu.edu.eg,
+moataz.elsherbiny@eng.bnu.edu.eg}
+
+\maketitle
+
+\begin{abstract}
+Machine-learning predictors of optical soft failures are proposed
+to trigger traffic migration without calibrated error statements. We apply conformal prediction and risk control to time-to-failure
+prediction and alarm thresholds on a public simulator-derived benchmark in
+which 756 lightpaths each appear under four failure classes. The four
+trajectories of a lightpath share its baseline OSNR, so trajectory-level splits
+test on lightpaths seen in training; a lightpath-grouped split raises
+prediction error by a median of 12.6\% over 625 split pairs (5th--95th
+percentile 2.1--27.5\%) and cuts independent calibration units from 302 to
+113. A conformal lower bound on the right-censored remaining lifetime, issued
+up to 780\,s of the 900\,s window (120\,s horizon), holds at all such time
+points of a randomly drawn test trajectory with probability at
+least 0.90, but not for failing trajectories alone. With 113 validation
+lightpaths, Learn-then-Test at a 0.10 false-alarm target selected the same
+threshold as tuning to a 5\% empirical rate; its 95\% statement requires a
+sampling model for the intended deployment. Across 25 resplits it lowers
+false alarms against a fixed 60\,s rule (median 0.060 vs 0.099) and raises
+misses (0.150 vs 0.097). Migration and service outcomes were not measured.
+\end{abstract}
+
+\begin{IEEEkeywords}
+optical transport networks, soft-failure prediction, conformal prediction,
+conformal risk control, censored regression, data leakage, infrastructure as
+code.
+\end{IEEEkeywords}
+
+
+\section{Introduction}\label{sec:intro}
+
+\linelabel{ln:intro}Optical transport networks are moving from reactive to
+proactive fault management: machine-learning models predict soft failures,
+gradual OSNR degradations from amplifier ageing or accumulating nonlinear
+interference, before they become hard failures, and automation reroutes
+traffic in advance~\cite{musumeci2025tutorial}. Soft-failure evolution has been
+modelled with recurrent encoder--decoder networks~\cite{panayiotou2022evolution}
+and combined with hypothesis testing for anomaly
+detection~\cite{panayiotou2023anomaly}. Our previous work~\cite{predecessor}
+built a complete loop of this kind: a random-forest regressor predicts
+time-to-failure (TTF) from physics-inspired features, and an
+Infrastructure-as-Code (IaC) layer migrates traffic when the predicted TTF
+stays below 60\,s for three consecutive polls (Fig.~\ref{fig:pipeline}).
+
+\linelabel{ln:related}The alarm that would trigger migration acts on a point
+estimate, and the operator has no statement of how often it will be wrong. A false migration
+consumes protection capacity; a missed failure defeats the purpose of the
+system. Conformal prediction~\cite{vovk2005book,angelopoulos2023gentle} attaches
+finite-sample, distribution-free coverage statements to any predictor under
+exchangeability, and its risk-control extensions, Learn-then-Test (LTT) and
+conformal risk control (CRC)~\cite{angelopoulos2021ltt,angelopoulos2022crc},
+calibrate decision rules to a stated risk. These tools are used in wireless
+communications~\cite{cohen2022wireless,urllc2023conformal,wireless2025calibration}
+and, recently, for optical quality-of-transmission (QoT) estimation: Rezaei
+et~al.\ combined conformal prediction with a risk-tolerance decision policy for
+lightpath QoT~\cite{rezaei2026policy} and applied conformal risk control to
+QoT-aware lightpath feasibility under domain shift~\cite{rezaei2026crc}.
+Uncertainty-aware QoT models outside the conformal framework include
+Gaussian-process learning of channel performance in a field
+trial~\cite{meng2018gp} and Bayesian recurrent networks that forecast a
+distribution of lightpath QoT over a time horizon~\cite{dicicco2023bayesian}. To our
+knowledge, no study has applied conformal methods to soft-failure time-to-failure prediction
+or to the alarm threshold that acts on it. That setting raises three issues not
+present in QoT estimation: telemetry arrives as trajectories whose internal
+dependence breaks sample-level exchangeability; the TTF target is
+right-censored, because most observation windows end without failure; and the
+risk that matters, false alarms and the time remaining at an alarm, is
+evaluated at data-dependent alarm moments.
+
+\linelabel{ln:scope}The study ends at the alarm. Its endpoint is the
+benchmark's threshold crossing, OSNR below 15\,dB within the 900\,s window: an
+alarm on a trajectory that never crosses counts as false, and a failure counts
+as caught if an alarm precedes the crossing. We do not execute migrations,
+measure their completion or observe service interruption, so the results
+concern warning policies, and the 6.7\,s migration budget of
+\cite{predecessor} enters only as a reference requirement.
+
+We study these issues on the public Ghosh--Adhya soft-failure
+benchmark~\cite{ghosh2025dataset}, a simulator-derived dataset whose files hold
+the same 756 lightpaths under each of four failure labels. Repeated entities
+crossing a random split are a documented source of optimistic evaluation in
+applied machine learning~\cite{kapoor2023leakage,tampu2022oct,joeres2025datasail}.
+Here the repetition matters because the four trajectories of a lightpath share
+its baseline OSNR, so trajectory-level splits evaluate on seen plant and
+overcount the independent units available for calibrating a risk.
+
+\linelabel{ln:contrib}Our contributions are:
+\begin{enumerate}
+\item A quantitative diagnosis of the benchmark's lightpath recurrence: the
+four trajectories of a lightpath share its baseline OSNR, whose spread across
+the dataset is 368 times the within-trajectory noise, and under the
+trajectory-level split of our earlier work 94.0\% of test trajectories have a
+same-lightpath sibling in training. A lightpath-grouped protocol raises the
+predictor's mean absolute error (MAE) by a median of 12.6\% [5th--95th
+percentile: 2.1\%, 27.5\%] over 625 pairs of trajectory-level and grouped
+splits, which share data and are not independent replications, and reduces
+the independent calibration units for the alarm threshold from 302 to 113.
+\item Conformal intervals for TTF with explicit targets: conformalized quantile
+regression (CQR) for the capped benchmark label, and a conformal lower
+prediction bound (LPB) for the right-censored remaining
+lifetime~\cite{candes2023survival}, each with its coverage event stated and
+evaluated on failing lightpaths before failure.
+\item A comparison of alarm policies, LTT- and CRC-calibrated thresholds,
+uncertified thresholds tuned to the same false-alarm targets, and the fixed
+60\,s rule, over 25 repeated resplits, with selection-aware deployment, the
+sample-size arithmetic of each risk level, and the fraction of all failures
+that receive a warning whose lower bound exceeds the reference budget.
+\end{enumerate}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{F0_pipeline}
+\caption{The prediction-to-alarm loop. Grey: telemetry and features
+inherited from \cite{predecessor}. Blue: quantile heads, conformal
+calibration, Treatment A routing and the risk-controlled alarm threshold
+studied here. The alarm is the last event recorded in this study; the IaC
+migration of \cite{predecessor} (dashed) is not executed or
+measured.}
+\label{fig:pipeline}
+\end{figure*}
+
+\section{Results}\label{sec:results}
+
+\subsection{Lightpath recurrence and the grouped protocol}\label{sec:recurrence}
+
+\linelabel{ln:recurrence}The benchmark stores its 3{,}024 trajectories in
+consecutive groups of four, one per class (no-failure, ECL, EDFA, NLI).
+Lightpath length, the only per-trajectory constant, is identical within all
+756 groups and takes 360 distinct values between 218 and 5{,}051\,km. The
+dataset's authors also study soft-failure detection and identification with a
+cascaded deep-learning model~\cite{ghosh2025cascaded}. The dataset description
+states the structure: the training and test files contain
+900 and 300 samples, respectively, for each of the 756 lightpaths under each
+label~\cite{ghosh2025dataset}; a protocol that trains on one file and tests on
+the other therefore evaluates on the same lightpaths.
+
+Length is not a model feature, but baseline OSNR (mean of the first 10\,s)
+encodes it: the within-class Spearman correlation between length and baseline
+OSNR is $-0.9989$ (no-failure). The between-trajectory spread of baseline OSNR
+(2.64\,dB) is 368 times the within-trajectory early noise (0.0072\,dB), and the
+ECL and EDFA instances of a lightpath differ from its no-failure instance by
+0.0012\,dB and 0.0408\,dB on average (mean absolute difference; 360 of the 756
+EDFA pairs differ by more than 0.04\,dB; Fig.~\ref{fig:fingerprint}). The ratio
+measures how much baseline OSNR varies across the dataset, not how well it
+identifies a lightpath. Every lightpath shares its length with at least one
+other, and matching each test trajectory of the trajectory-level split to the
+training trajectory with the nearest baseline OSNR finds its own lightpath for
+70 of the 568 test trajectories that have a sibling in training. What the
+trajectory-level split provides is proximity rather than identity: 94.0\% of
+its test trajectories have a sibling in training with the same route length
+and nearly the same baseline OSNR. This is not label leakage, since every
+lightpath appears once per class, but test plant is seen plant and
+trajectories are not independent units.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{F9_fingerprint}
+\caption{Baseline OSNR against lightpath length for all 3{,}024 trajectories,
+coloured by class. Sibling differences are means of the absolute difference
+to the no-failure instance of the same lightpath (NLI: mean signed
+difference).}
+\label{fig:fingerprint}
+\end{figure}
+
+\linelabel{ln:baselines}We therefore split by lightpath (492/113/151
+lightpaths, or 1{,}968/452/604 trajectories, for training/validation/test;
+test censored fraction 0.669) and use this protocol for all results below. The
+predictor of \cite{predecessor}, re-implemented from its published
+description, scores 78.04\,s MAE under the trajectory-level split used in this
+re-implementation and 84.95\,s under the grouped split
+(Table~\ref{tab:pointpred}). On the original trajectory-level partition of
+\cite{predecessor}, recovered from its saved trajectory identifiers,
+the same re-implementation scores 73.25\,s [73.22, 73.28] against the
+published 73.23\,s, so the difference from our 78.04\,s comes from the
+partition, not from the features or the model. These single splits show that
+the leakage cost depends on the split it is measured against, so we measure it
+over 25 trajectory-level splits and the 25 grouped resplits (Methods): the
+median MAE is 71.86\,s and 79.65\,s, and over all 625 pairs the grouped split
+raises the MAE by a median of 12.6\% [5th--95th percentile: 2.1\%, 27.5\%].
+This comparison is over all samples. On failing trajectories the two single
+splits order the other way, both over all their samples (110.08\,s
+trajectory-level, 90.26\,s grouped), which include the samples after the
+crossing with label 0, and before failure only (201.40\,s and 195.74\,s;
+Table~\ref{tab:pointpred}). The heuristic baselines of \cite{predecessor}, run with their original
+code, score 451.16--455.71\,s. That code predicts 300\,s whenever no threshold
+crossing is extrapolated, whereas the label is capped at 900\,s. With the
+fallback set to the label cap they score 154.19--163.76\,s, and a constant
+900\,s prediction scores 251.84\,s (Table~\ref{tab:pointpred}). Heuristics
+re-implemented from the description in \cite{predecessor} score
+86.65--93.50\,s on the grouped split (95.42--104.55\,s on the trajectory-level
+split), 1.02--1.10 times the random forest's MAE over all samples, and
+351.59--442.50\,s against its 195.74\,s before failure; they differ from the
+original code in falling back to the 900\,s cap instead of 300\,s and in
+predicting 0 once OSNR is below 15\,dB, a rule the original code lacks. The
+ratios to the random forest reported in \cite{predecessor} are
+therefore replaced by these measured values. \linelabel{ln:prefail}Before
+failure, where a warning is useful, no predictor is accurate: the random
+forest's MAE is 195.74\,s on split 42 (median 196.86\,s over the 25 grouped
+resplits), and the original-code heuristics with their 300\,s fallback score
+lower, 164.98--173.27\,s. Most test samples belong to non-failing
+trajectories or follow the crossing, so the all-sample MAE does not measure
+advance-warning accuracy.
+
+\input{tables/tab_r1_pointpred}
+
+We expect the mechanism to carry over to deployed networks: there, baseline
+OSNR is set by a route's link budget, which is fixed once the lightpath is
+provisioned, and the same lightpaths are monitored continuously. Field
+telemetry adds noise-figure spread, filtering penalties and drift that the
+simulator lacks, so the 368-fold separation is likely an upper bound; we have
+no field data. The general check is simple: compare the between-entity spread
+of an absolute-level feature with its within-entity noise, and count risk units
+per entity when the ratio is large.
+
+\subsection{Prediction intervals for the capped label and the remaining lifetime}\label{sec:intervals}
+
+\linelabel{ln:targets}Two targets are distinguished (Methods). T1 is the
+capped label used by the benchmark and by \cite{predecessor}:
+$y_t=\min\{\max(t_{\mathrm{fail}}-t,0),\tau\}$ with $\tau=900$\,s, equal to
+$\tau$ at every time point of a trajectory that never crosses 15\,dB. T2 is
+the remaining lifetime, which for a non-failing trajectory is only known to
+exceed $\tau-t$ (right-censoring at the end of the window). The coverage
+statements proved below are marginal over a randomly drawn test trajectory and
+hold for every time point of that trajectory simultaneously; the per-sample
+and per-population coverages in Table~\ref{tab:intervals} are empirical
+summaries. Because about two thirds of test samples carry the cap, we report
+the failing trajectories before failure, population (ii), as the primary
+operational result.
+
+\linelabel{ln:calibration}Calibration must respect the dependence structure.
+Split conformal calibrated on individual samples covers 0.8972 at nominal 0.90,
+with a lightpath-clustered 95\% confidence interval of [0.877, 0.916]
+(Supplementary Fig.~S1); with dependent samples its finite-sample
+statement does not apply. Calibrating on one trajectory per calibration
+lightpath ($n=113$), with the maximum score over the trajectory, restores
+exchangeable calibration units: coverage of the T1 label is 0.9850 for split
+conformal and 0.9878 for CQR.
+
+\input{tables/tab_r1_intervals}
+
+\linelabel{ln:cqr}For CQR, the observed all-sample coverage of 0.988 is the
+coverage of the capped label. On population (ii) the observed sample-level
+coverage is 0.920 [0.881, 0.954], and 0.815 of the 173 failing trajectories
+are covered at all their pre-failure time points; the proved event, all time
+points of a randomly drawn trajectory, is observed for 0.947 of the 604 test
+trajectories (Supplementary Table~S1 gives the class
+breakdown). Three further constructions behave as follows
+(Table~\ref{tab:intervals}). \linelabel{ln:treatA}\emph{Treatment A} routes
+samples by a classifier's probability of censoring: above 0.90 it outputs
+$[\tau,\tau]$. It is calibrated on uncensored samples only and has no proved
+guarantee for the routed rule. Its cap branch covers none of the 3{,}867
+failing pre-failure samples routed to it, which belong to 78 of the 173
+failing test trajectories that have pre-failure samples (the other 27 of the
+200 failing trajectories fail before the first scored time point;
+Supplementary Table~S2); we treat it as an empirical
+heuristic. Calibrating the full routed rule with a conformal score (A$^*$,
+Methods) gives a valid construction at a mean width of 631\,s against 326\,s
+for Treatment A over all test samples (815\,s against 639\,s on population
+(ii)). \linelabel{ln:treatB}\emph{Treatment B} scores censored calibration
+samples against $[\tau-t,\infty)$, the interval that T2 is known to lie in, so
+for a censored sample the covered event is that the upper bound reaches
+$\tau-t$; this can be checked without the unknown failure time and is not
+coverage of the lifetime itself. On split 42 its coverage and width equal those of CQR
+(Table~\ref{tab:intervals}): the censored calibration scores do not change the
+conformal quantile.
+\linelabel{ln:mondrian}\emph{Mondrian} calibration with one quantile per class
+predicted by a random-forest classifier (test accuracy 0.578) covers at least
+0.9675 in every predicted-class bin and 0.900 [0.857, 0.939] on population
+(ii) (Supplementary Tables~S3 and~S4);
+the version that uses the true class at test time is reported only as an
+oracle diagnostic.
+
+\linelabel{ln:lpb}On failing trajectories the CQR upper bound is at $\tau$ in
+every time-until-failure bin (Fig.~\ref{fig:widthttf}b): calibration data
+contain trajectories that hover near the threshold for long periods, so an
+upper bound cannot exclude survival, and the usable information is in the
+lower bound. This motivates a one-sided bound for T2. Following the threshold
+construction of Cand\`es et~al.~\cite{candes2023survival}, the LPB with horizon
+$c_0$ targets $\min(T2,c_0)$ on time points with $t\le\tau-c_0$, where
+censoring cannot occur before $c_0$ (Methods). The bound is issued only in
+this window: at $c_0=120$\,s, for scored times up to 780\,s of the 900\,s
+recording. The horizons
+$c_0\in\{60, 120, 300\}$\,s and the primary value 120\,s were fixed in the
+analysis code before any result was computed; we report all three. The
+guarantee is that a randomly drawn test trajectory satisfies $T_t\ge L(x_t)$
+at all its window time points with probability at least 0.90; at
+$c_0=120$\,s this event is observed for 0.959 of the 604 test trajectories.
+Non-failing trajectories satisfy it by construction, because their remaining
+lifetime exceeds $\tau-t\ge c_0\ge L$ (Table~\ref{tab:intervals} lists the
+event scored for each row), so the guarantee does not carry over to failing
+trajectories. \linelabel{ln:lpblimit}Restricted to the 173
+failing test trajectories with pre-failure samples in the window, the event is
+observed for 0.913, 0.855 and 0.873 at $c_0=60$, 120 and 300\,s, below the
+nominal level at the two longer horizons; this is a limitation of the
+construction. On the pre-failure samples of these trajectories (80{,}350
+samples at $c_0=120$\,s), the observed sample-level coverage is 0.998, 0.995
+and 0.983, and 87.5\%, 86.6\% and 83.7\% of the bounds exceed 6.7\,s; over 25
+resplits the observed sample-level coverage has median 0.994, 0.989 and 0.971.
+\linelabel{ln:lpbmondrian}A Mondrian variant calibrated separately on samples
+whose predicted class is EDFA or NLI and on the remaining samples meets its
+per-bin guarantee (observed 0.966 on the trajectories with predicted-failing
+samples at $c_0=120$\,s), but 594 of the 604 test trajectories have such
+samples, and on the failing trajectories its all-time-point coverage is 0.844,
+0.803 and 0.855 (Supplementary Table~S5); it does not
+remove the limitation.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{F3_width_bounds_vs_ttf}
+\caption{CQR interval width (\textbf{a}) and bounds (\textbf{b}) against true
+time until failure, failing test trajectories of the EDFA and NLI classes,
+split 42.}
+\label{fig:widthttf}
+\end{figure*}
+
+\subsection{Alarm thresholds: false alarms, misses and lead time}\label{sec:gates}
+
+\linelabel{ln:gates}The fixed rule of \cite{predecessor} alarms, and
+would migrate, when a classifier-routed midpoint prediction stays below 60\,s
+for three polls; the 60\,s value is a design constant in
+\cite{predecessor}, not a tuned threshold. A gate replaces it with a
+threshold $\lambda$ on a score $g(x)$, either a quantile head or the random
+forest's point prediction, and alarms when $g(x_t)<\lambda$ for three
+consecutive polls. A false migration is an alarm on a trajectory whose OSNR
+never falls below 15\,dB within the window. It is false with respect to the
+crossing endpoint, not a verified unnecessary reroute: an ECL fault, for
+example, leaves OSNR nearly unchanged, so an alarm on it counts as false. False
+migrations are counted once per lightpath, giving one Bernoulli outcome per
+lightpath, and the false-migration rate (FMR) divides by all lightpaths of the
+partition (113 validation and 151 test lightpaths on split 42). It is
+therefore the risk per randomly drawn lightpath with its four trajectories;
+112 of the 113 validation and 150 of the 151 test lightpaths have a stable
+trajectory, and a lightpath without one contributes a zero (Methods).
+Learn-then-Test selects the largest $\lambda$ on a fixed grid whose
+Clopper--Pearson 95\% upper bound on the validation FMR stays below
+$\alpha_{\mathrm{risk}}$, which guarantees
+$P(\mathrm{FMR}\le\alpha_{\mathrm{risk}})\ge0.95$ when validation and
+deployment lightpaths are independent draws from the same population; CRC
+guarantees $\mathbb{E}[\mathrm{FMR}]\le\alpha_{\mathrm{risk}}$ under
+exchangeability.
+
+\linelabel{ln:identity}The number of independent units sets what can be
+certified. With $n$ lightpaths and no observed false migration, the
+Clopper--Pearson bound is $1-0.05^{1/n}$, so $\alpha_{\mathrm{risk}}=0.05$
+needs $n\ge59$ and $0.01$ needs $n\ge299$. The grouped validation partition
+has $n=113$, where the smallest attainable bound is 0.0262; the
+trajectory-level split appears to offer 302 stable validation trajectories,
+but these belong to recurring lightpaths. At $n=113$ the LTT condition at
+$\alpha_{\mathrm{risk}}=0.10$ admits at most five validation false migrations
+(bounds 0.0908 at five, 0.1021 at six). An uncertified threshold tuned to a
+validation FMR of at most 0.05 admits the same number, and both rules walk the
+same grid, so at this $n$ they select the same $\lambda$ by construction
+(paired rows of Table~\ref{tab:policies}). With 113 validation lightpaths and
+a prespecified score, Learn-then-Test therefore selected the same threshold as
+the rule tuned to a 5\% empirical FMR; the only addition is the probability
+statement. That statement is exact arithmetic under a binomial model with
+independent lightpaths, and its 95\% population-risk interpretation requires
+a sampling model appropriate to the intended deployment. Here the validation
+lightpaths are a random partition of one simulated inventory, so the
+statement refers to lightpaths drawn in the same way from that inventory. It
+does not establish the risk for future circuits that share fibre spans and
+amplifiers with them, and the fixed-sequence search over thresholds controls
+the error across thresholds only if the test at each threshold is valid. The tuned threshold on the
+classifier-routed midpoint also selects the same $\lambda$ as the LTT gate on
+the $q_{0.50}$ head in all 25 resplits, with the same FMR: the routed score
+equals that head except where the classifier assigns probability of censoring
+at least 0.90, which suppresses a few alarms and changes the number of caught
+failures in 2 of the 25 resplits.
+
+\linelabel{ln:policies}Table~\ref{tab:policies} and Fig.~\ref{fig:policies}
+compare the policies over 25 repeated resplits of the 756-lightpath pool, which
+measure sensitivity to the partition within this benchmark, not variation
+across independently collected networks; the resplits share lightpaths and are
+not independent replications. With quantile-head scores, LTT gates
+at $\alpha_{\mathrm{risk}}=0.10$ have a lower FMR than the fixed rule in 24--25
+of 25 resplits and a higher miss rate in 24--25, with mean lead about 20\,s
+shorter; on split 42 their FMR is 0.0066--0.0331 against 0.1126 for the fixed
+rule (Supplementary Table~S6 and Supplementary
+Fig.~S2). The policies differ in their operating point on
+the FMR--miss trade-off, and part of the difference comes from the score: the
+fixed rule thresholds the routed midpoint, the gates a raw quantile head. With
+the random-forest point prediction as score, the LTT gate at
+$\alpha_{\mathrm{risk}}=0.10$ has median FMR 0.066, miss rate 0.115 and mean
+lead 60.6\,s, against 0.099, 0.097 and 57.3\,s for the fixed rule. CRC gates at
+$\alpha_{\mathrm{risk}}=0.10$ match the fixed rule's miss rate (0.101 for the
+$q=0.25$ head) at a similar FMR (0.106). \linelabel{ln:crcmean}Averaged over
+gate quantiles within each resplit, the mean CRC FMR is 0.108 (Nadeau--Bengio
+interval over repeated resplits 0.075--0.140)~\cite{nadeau2003inference}. This
+is compatible with 0.10 but does not establish that the mean is below the
+target; 43 of 75 gate-quantile $\times$ resplit combinations exceed 0.10
+(Supplementary Table~S7). With the random-forest score, the CRC
+gate at $\alpha_{\mathrm{risk}}=0.10$ has mean FMR 0.115 (Nadeau--Bengio
+interval 0.077--0.154) and a higher FMR than the fixed rule in 17 of 25
+resplits. The CRC theorem bounds the expectation over calibration and test
+draws, not the realized FMR of a single deployment.
+
+\input{tables/tab_r1_policies}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{F2_policies}
+\caption{Lightpath FMR and miss rate of the migration policies of
+Table~\ref{tab:policies}, median and 5th--95th percentile over 25 resplits
+(test partition).}
+\label{fig:policies}
+\end{figure}
+
+\linelabel{ln:selection}\textbf{Selection-aware deployment.} Each LTT or CRC
+certificate refers to one pre-specified cell (score quantile $q$ and
+$\alpha_{\mathrm{risk}}$); choosing the cell after inspecting results is not
+covered. We therefore select the cell on one half of the validation
+lightpaths, by the lowest miss rate among certifiable cells, and certify it on
+the other half (Table~\ref{tab:selection}). CRC then deploys in 25 of 25
+resplits with median test FMR 0.093 and miss rate 0.103; LTT deploys in 22 of
+25, with FMR 0.040 and miss rate 0.230, because 57 lightpaths admit at most one
+false migration at $\alpha_{\mathrm{risk}}=0.10$. \linelabel{ln:bonferroni}A
+Bonferroni correction over the nine cells on the full validation set
+($\delta=0.05/9$) deploys in 25 of 25 with FMR 0.033 and miss rate 0.198. On
+split 42, the best uncorrected cell ($q=0.25$, $\alpha_{\mathrm{risk}}=0.10$,
+$\lambda=15$\,s, 4 validation false migrations) has bound 0.0792 at
+$\delta=0.05$ but 0.1061 $>0.10$ at $\delta=0.05/9$, so the corrected
+procedure certifies a smaller $\lambda$.
+
+\input{tables/tab_r1_selection}
+
+\subsection{Lower bounds at alarm moments}\label{sec:alarm}
+
+\linelabel{ln:alarm}An operator also needs the time left when an alarm fires.
+We calibrate a one-sided bound at alarm moments: one half of the validation
+lightpaths sets $\lambda$, the gate is run on the other half, and one
+alarm-moment score is kept per failing lightpath (Methods). Across resplits
+each calibration set holds a median of 49 scores, the conformal quantile uses
+rank 45, and the conformal correction has median 0; the median lower bound of
+caught failures is 2.1--2.6\,s for LTT gates and 8.4--10.4\,s for CRC gates
+(Supplementary Table~S8 and Supplementary Fig.~S3).
+
+\linelabel{ln:allfail}What an operator needs is the fraction of all failures
+that receive a usable warning. We count a warning as qualifying when the alarm
+precedes the crossing and its lower bound exceeds the 6.7\,s reference
+budget, divide by all failing test trajectories, and count a resplit on which
+the gate cannot be certified as providing none. At
+$\alpha_{\mathrm{risk}}=0.10$ the median over the 25 resplits is 1.0--1.5\%
+for the LTT gates and 58.7--64.9\% for the CRC gates, with wide spread across
+resplits (5th--95th percentile 0--72.1\% for LTT on the $q_{0.50}$ head;
+Supplementary Table~S8). These rules carry different risk guarantees, and
+neither percentage measures completed migrations. Split 42 shows how a
+correct bound can still be useless. The LTT gate on the $q_{0.50}$ head raises
+alarms on 198 of the 200 failing test trajectories, but 142 of these alarms
+come at or after the crossing, and none of the 56 earlier alarms has a lower
+bound above 6.7\,s. Coverage of the clipped target over all 198 alarmed
+trajectories is nevertheless 1.000, because a lower bound of 0\,s issued after
+the crossing is correct but leaves no time to act. The realized lead, which is
+observed rather than bounded, exceeds 6.7\,s for a median of 78.3\% of all
+failing trajectories under this gate and 87.7\% under the fixed rule. With the
+evaluated models and validation split, the alarm-time lower bounds provided
+little usable lead time. The per-sample LPB above, which is not conditioned on
+an alarm, does not have this limitation.
+
+\subsection{Coverage under domain shift}\label{sec:shift}
+
+\linelabel{ln:shift}Conformal coverage assumes calibration and deployment data
+are exchangeable. Transferring CQR from the benchmark to the synthetic data of
+\cite{predecessor}, or the reverse, gives raw coverage of 0.2686 and
+0.2830 at nominal 0.90 (Supplementary Table~S9). Clipping to the evaluation
+domain's cap raises the benchmark-to-synthetic coverage to 0.7846. On the
+samples of failing trajectories before the crossing, transfer lowers the
+coverage from 0.9200 to 0.2150 (benchmark-trained intervals on synthetic data)
+and from 0.9827 to 0.6846 (synthetic-trained intervals on the benchmark),
+which reflects the change of distribution rather than the cap.
+
+\section{Discussion}\label{sec:discussion}
+
+\linelabel{ln:discscope}Two scopes bound the conclusions. The evidence
+concerns warning policies evaluated against a threshold-crossing endpoint on a
+simulator benchmark: migration completion, service interruption, the service
+cost of a missed failure and the protection capacity consumed by an
+unnecessary migration were not measured. And the probability statements refer
+to lightpaths sampled as in this benchmark's single inventory.
+
+\linelabel{ln:disc}The interval layer and the gate layer behave differently
+under the lightpath-grouped protocol. Lightpath-level calibration restores exchangeable
+units for interval calibration at modest cost, and the right-censored lower
+bound gives the operator the quantity of interest, a lower bound on remaining
+lifetime; its guarantee is marginal, and on failing trajectories alone its
+all-time-point coverage falls below the nominal level at the longer horizons.
+Calibrating the bound on failing calibration trajectories only would target
+coverage conditional on failure; we have not evaluated this variant. The gate
+layer is limited by the number of independent stable lightpaths. At
+$n=113$, the LTT gate at $\alpha_{\mathrm{risk}}=0.10$ is the uncertified gate
+tuned to a validation FMR of 0.05, plus a probability statement; it trades a
+lower FMR for more misses and shorter lead than the fixed rule. With
+selection-aware deployment the LTT policy deploys on 22 of 25 resplits with
+median FMR 0.040 and miss rate 0.230, against 0.099 and 0.097 for the fixed
+rule. CRC reaches the fixed rule's miss rate with an expectation guarantee
+whose realized values scatter around the target. On this benchmark, stricter
+alarm thresholds reduced alarms on non-crossing paths and increased missed
+crossings. Which policy preserves more service depends on the relative cost of
+false migrations and misses, which this study does not measure, and on whether
+the operator needs a per-deployment or an average statement.
+
+\linelabel{ln:disc2}The fixed rule's FMR is a measurement on one draw (0.1126
+on split 42; 5th--95th percentile 0.074--0.118 over resplits) with no stated
+bound, whereas a calibrated gate's threshold is recomputed from data when
+plant, traffic or model change. On split 42 the CRC gate with $q=0.25$
+realizes FMR 0.139 against 0.113 for the fixed rule; across resplits it has
+the higher FMR in 14 of 25 and the longer lead in 17 of 25
+(Table~\ref{tab:policies}). Where per-deployment protection at
+$\alpha_{\mathrm{risk}}=0.01$ is required, LTT needs at least 299 independent
+stable lightpaths. In a real network, lightpaths share fibre spans, amplifier
+chains and ROADM degrees, so the effective $n$ is the number of disjoint plant
+units, which must be established from the routing rather than from the
+circuit inventory. Calibration units must also be exchangeable with
+deployment: telemetry from a different amplifier configuration or software
+release does not count toward $n$ without argument. Two designs could support
+a per-deployment statement: for the remaining circuits of a fixed inventory,
+a bound derived for sampling without replacement from that inventory; for
+future deployments, validation on independently sampled networks or on
+documented groups of disjoint infrastructure. We have done neither.
+
+\linelabel{ln:shiftrefs}The shift results show that coverage does not transfer
+between domains. Weighted conformal prediction corrects for covariate shift
+when the likelihood ratio is known or estimable~\cite{tibshirani2019covshift};
+robust conformal methods hold coverage over a bounded set of shifted
+distributions~\cite{cauchois2024robust}; and adaptive conformal inference
+updates the miscoverage level online under drift~\cite{gibbs2021aci}. On the
+decision side, distributionally robust optimization chooses actions against
+the worst case in an ambiguity set around the empirical
+distribution~\cite{mohajerin2018wasserstein}, as applied, for example, to
+scheduling and battery dispatch in cloud data centres~\cite{ruparel2026carbon}.
+Any of these would require calibration or shift data from the target network,
+which the simulator-derived benchmark does not provide; they indicate how the
+gate's guarantees could be maintained under drift rather than results we have
+shown.
+
+\linelabel{ln:limits}The study has five limits. The guarantees are marginal,
+or per predicted class, and do not hold conditionally on a trajectory or on
+the failing subpopulation. The benchmark is simulator-derived with 900\,s
+windows; operational timescales of days to weeks require recalibration. The
+endpoint is the 15\,dB crossing, and all 15 features derive from OSNR: ECL
+failures are gain-compensated and OSNR-invariant, so OSNR-based prediction
+does not detect them, and an alarm on an ECL trajectory counts as false
+although the simulator labels it as a fault. The experiment therefore
+measures agreement with the crossing rule; it cannot establish that a reroute
+would have been unnecessary. The 6.7\,s budget is taken from
+\cite{predecessor}, where some stages were measured and others
+estimated, and is used here as a reference requirement rather than a
+measurement of this pipeline. Finally, no migration was executed, so lead
+time is the time between alarm and crossing, not time to a completed
+migration. Within these limits, the recurrence diagnostic,
+the grouped protocol and the sample-size arithmetic apply to any benchmark
+whose entities recur across conditions: the number of independent risk units
+should be reported alongside each guarantee.
+
+\section{Methods}\label{sec:methods}
+
+\subsection{Data, features and targets}
+
+\linelabel{ln:data}We use version~1 of the Ghosh--Adhya
+benchmark~\cite{ghosh2025dataset}, file
+\texttt{Lightpath\_\allowbreak 756\_\allowbreak label\_\allowbreak 4\_\allowbreak QoT\_\allowbreak dataset\_\allowbreak train\_\allowbreak 900.txt}: 756 lightpaths
+$\times$ 4 classes $\times$ 900 samples at 1\,Hz (2{,}721{,}600 records of
+OSNR, BER, laser current and received power). Following
+\cite{predecessor}, each time point is described by 15 features: OSNR,
+10 OSNR lags, velocity, acceleration, and 5-lag rolling mean and standard
+deviation; after the 10-lag warm-up each trajectory contributes 890 samples
+($t=10,\dots,899$). Let $t_{\mathrm{fail}}$ be the first time point with OSNR
+$<15$\,dB ($+\infty$ if none). \linelabel{ln:eq}The label coded in
+\texttt{common/censoring.py} is
+\begin{equation}\label{eq:target}
+  y_t=\min\{\max(t_{\mathrm{fail}}-t,\,0),\,\tau\},\qquad \tau=900~\mathrm{s},
+\end{equation}
+so post-failure samples have $y_t=0$ and every sample of a non-failing
+trajectory has $y_t=\tau$ (T1). The remaining lifetime is
+$T_t=\max(t_{\mathrm{fail}}-t,0)$ (T2); for a non-failing trajectory only
+$T_t>\tau-t$ is observed, so T2 is right-censored at the deterministic time
+$c_t=\tau-t$. On failing trajectories T1 and T2 coincide.
+
+\subsection{Splits}
+
+\linelabel{ln:splits}The grouped split shuffles the 756 lightpaths with seed 42
+and cuts them 65/15/20\% into training, validation and test lightpaths
+(492/113/151), so no lightpath crosses partitions and classes are exactly
+balanced. The 25 repeated resplits use seeds 42--66 with the same procedure and
+model seed 0; each refit was checked to reproduce the stored certification
+results of every resplit exactly before any new analysis. The trajectory-level
+splits (\cite{predecessor} and this re-implementation) are used only
+for the comparison in Table~\ref{tab:pointpred} and for the leakage cost. For
+the latter, 25 trajectory-level splits (seeds 42--66, trajectories shuffled within
+each class and cut 65/15/20\% without regard to lightpath) are each paired with each of
+the 25 grouped resplits; the random forest (model seed 0) is fit on every
+split, and the relative increase in test MAE is summarized over the 625 pairs
+by its median and 5th and 95th percentiles. The pairs reuse 25 fits of each
+kind, so these percentiles describe variation over partitions of one
+inventory, not 625 independent replications.
+
+\subsection{Conformal calibration and coverage events}
+
+\linelabel{ln:conformal}For scores $s_1,\dots,s_n$ the conformal quantile is
+the $\lceil(n+1)(1-\alpha)\rceil$-th order statistic, with $\alpha=0.10$. One
+trajectory is drawn per calibration lightpath, and its score is the maximum of
+the sample scores over the trajectory, so the $n=113$ calibration scores are
+exchangeable with that of a test trajectory drawn from a new lightpath. Split
+conformal then guarantees~\cite{vovk2005book,angelopoulos2023gentle} that a
+randomly drawn test trajectory is covered at all its time points with
+probability at least $1-\alpha$. Quantile heads are XGBoost regressors with
+pinball loss (200 trees, depth 4, learning rate 0.05, subsample 0.9), fitted on
+the training partition; intervals are clipped to $[0,\tau]$, which cannot
+reduce coverage of a label in $[0,\tau]$. CQR~\cite{romano2019cqr} uses the
+score $\max(\hat q_{0.05}(x)-y,\;y-\hat q_{0.95}(x))$. Supplementary
+Table~S10 reports milder within-trajectory aggregations and
+Supplementary Table~S11 the unconformalized heads.
+
+\linelabel{ln:mTreatA}\textbf{Treatment A and A$^*$.} A random-forest
+classifier estimates $p=P(y=\tau\mid x)$; samples with $p\ge0.90$ receive
+$[\tau,\tau]$, samples with $p\le0.10$ the CQR interval of heads fitted on
+all samples of failing trajectories, and the rest $[\mathrm{lo},\tau]$. The conformal
+correction is computed from uncensored calibration samples only, so the routed
+rule has no proved coverage. A$^*$ keeps the routing and calibrates it with the
+per-route scores $\tau-y$, $\max(\mathrm{lo}-y,\,y-\mathrm{hi})$ and
+$\mathrm{lo}-y$ under the same trajectory-level protocol, which makes the
+split-conformal guarantee apply to the routed rule.
+
+\linelabel{ln:mTreatB}\textbf{Treatment B.} A censored calibration sample at
+time $t$ is known to satisfy $T_t\ge\tau-t$; its score is
+$\max(\tau-t-\hat q_{0.95}(x),0)$, the amount by which the upper end falls
+short of the censoring interval $[\tau-t,\infty)$; uncensored samples use the
+CQR score.
+
+\linelabel{ln:mMondrian}\textbf{Mondrian.} One conformal quantile is computed
+per bin, with bins given by the class predicted by a random-forest classifier
+(150 trees, depth 12, minimum 4 samples per leaf, the hyper-parameters of
+\cite{predecessor}) trained on the training partition. Because the bin
+is a function of the features, the guarantee holds within each predicted-class
+bin. The true-class version is an oracle diagnostic.
+
+\linelabel{ln:mLPB}\textbf{Lower prediction bound for T2.} For a horizon
+$c_0$, the window $W=\{t\le\tau-c_0\}$ contains only time points whose
+censoring time $c_t=\tau-t$ is at least $c_0$, so $\min(T_t,c_0)$ is observed
+exactly on $W$. An XGBoost head $\hat g$ for the 0.10 quantile of
+$\min(T,c_0)$ is fitted on training samples in $W$; the calibration score of a
+trajectory is $\max_{t\in W}\{\hat g(x_t)-\min(T_t,c_0)\}$, and the bound is
+$L(x)=\min\{\max(\hat g(x)-\hat q,0),c_0\}$. This is the $c_0$-threshold
+construction of Cand\`es, Lei and Ren~\cite{candes2023survival}; because
+censoring is administrative and deterministic given $t$, the censoring
+probability $P(C\ge c_0\mid t)$ equals one on $W$, the weights of their
+weighted conformal step are constant, and the construction reduces to split
+conformal on $\min(T,c_0)$. Since $L\le c_0$, $\min(T_t,c_0)\ge L(x_t)$ implies
+$T_t\ge L(x_t)$, so a randomly drawn test trajectory satisfies $T_t\ge L(x_t)$
+at all $t\in W$ with probability at least 0.90. No bound is issued outside
+$W$. The Mondrian variant bins each sample by the predicted class (EDFA or NLI
+versus the rest); per bin, the score of a calibration trajectory is the
+maximum over its window samples in that bin, and the guarantee holds for the
+window samples of a test trajectory that fall in the bin.
+
+\subsection{Migration policies}
+
+\linelabel{ln:policydef}A trajectory alarms at the third consecutive poll with
+$g(x_t)<\lambda$. It is stable if its OSNR never falls below 15\,dB within its
+900\,s window; a false migration is an alarm anywhere in that window on a
+stable trajectory, and a lightpath counts once if any of its stable siblings
+alarms. The FMR is the number of lightpaths with a false migration divided by
+all lightpaths of the partition, including the rare lightpath without a stable
+trajectory (one in the validation and one in the test partition of split 42),
+which contributes a zero; it is the risk per randomly drawn lightpath, not the
+risk conditional on having a stable trajectory. The miss rate is the fraction
+of failing trajectories not alarmed before $t_{\mathrm{fail}}$. After the
+10\,s warm-up the earliest alarm is at $t=12$, so failures at
+$t_{\mathrm{fail}}\le12$ cannot be caught; a failure at $t_{\mathrm{fail}}=13$
+can be caught with at most 1\,s of lead, so being catchable does not imply
+enough time to migrate. Lead time is $t_{\mathrm{fail}}$ minus the alarm
+time. The thresholds form the ascending grid
+$\lambda=5,10,\dots,895$\,s (179 values).
+
+\linelabel{ln:ltt}\textbf{LTT.} For each $\lambda$ in ascending order, the null
+hypothesis $\mathrm{FMR}(\lambda)>\alpha_{\mathrm{risk}}$ is rejected when the
+Clopper--Pearson 95\% upper bound of $k/n$ is at most $\alpha_{\mathrm{risk}}$,
+where $k$ is the number of validation lightpaths with a false migration; the
+walk stops at the first non-rejection and returns the last rejected $\lambda$.
+This is fixed-sequence testing, which controls the family-wise error at
+$\delta=0.05$ without assuming monotone risk, so LTT~\cite{angelopoulos2021ltt}
+gives $P(\mathrm{FMR}(\hat\lambda)\le\alpha_{\mathrm{risk}})\ge0.95$ for
+exchangeable lightpaths. The guarantee covers this nested search within one
+score and one $\alpha_{\mathrm{risk}}$; it does not cover choosing among score
+quantiles or risk levels, which is addressed by the selection-aware procedure.
+
+\linelabel{ln:crc}\textbf{CRC and tuned thresholds.}
+CRC~\cite{angelopoulos2022crc} uses the same walk with the condition
+$(k+1)/(n+1)\le\alpha_{\mathrm{risk}}$; because an alarm at $\lambda$ implies an
+alarm at every larger $\lambda$, the per-lightpath loss is monotone and CRC
+gives $\mathbb{E}[\mathrm{FMR}]\le\alpha_{\mathrm{risk}}$. The tuned
+uncertified threshold uses the condition $k/n\le$ target.
+
+\linelabel{ln:mSelection}\textbf{Selection-aware deployment.} Within each
+resplit the validation lightpaths are shuffled (seed $1000+$resplit seed) and
+halved (56/57). On the first half, the cell with the lowest validation miss
+rate among certifiable cells is selected (ties: smaller
+$\alpha_{\mathrm{risk}}$, then smaller $q$); on the second half, $\lambda$ is
+certified for that cell only and evaluated on test. The rule was written in
+the code before it was run. The Bonferroni alternative certifies all nine
+cells on the full validation set at $\delta=0.05/9$.
+
+\linelabel{ln:mAlarm}\textbf{Alarm-time lower bound.} The validation
+lightpaths are split into $V_1$, which sets $\lambda$, and $V_2$, on which the
+gate runs; for each failing $V_2$ lightpath that alarms, one alarm (seeded
+choice) contributes the score
+$\hat q_{\mathrm{lo}}(x_{\mathrm{alarm}})-y_{\mathrm{alarm}}$. The conformal
+quantile $\hat q_{\mathrm{side}}$ gives
+$\mathrm{LB}=\max(\hat q_{\mathrm{lo}}(x)-\hat q_{\mathrm{side}},0)$.
+Supplementary Table~S8 reports coverage over all alarmed failing
+lightpaths, including alarms after the crossing, and over failures caught
+before the crossing, with both denominators.
+
+\subsection{Statistics}
+
+\linelabel{ln:stats}Split 42 is the detailed example throughout. Its RF MAE
+(84.95\,s) and fixed-rule FMR (0.1126) both rank 22nd of the 25 grouped
+resplits (medians 79.65\,s and 0.099), so its single-split results lie on the
+harder side of the resplit distribution. Confidence intervals on split 42 are
+lightpath-clustered bootstrap intervals (2{,}000 resamples). Across resplits we report the median
+and the 5th--95th percentiles. The resplits share lightpaths, so tests that
+treat them as independent overstate precision; we report no $p$-values, and
+give means with the Nadeau--Bengio corrected interval, whose variance factor
+is $1/J+n_{\mathrm{test}}/n_{\mathrm{train}}$ with $J=25$,
+$n_{\mathrm{test}}=151$ and $n_{\mathrm{train}}=605$
+lightpaths (492 training plus 113 validation
+lightpaths)~\cite{nadeau2003inference}. Model-seed variability (5 seeds on split
+42) is an order of magnitude smaller than resplit variability (Supplementary
+Table~S12).
+
+\section*{Data availability}
+
+\linelabel{ln:dataavail}The dataset analysed in this study is the \emph{Optical
+network soft failure dataset} of Ghosh and Adhya~\cite{ghosh2025dataset},
+deposited in Mendeley Data under a CC~BY~4.0 licence and openly accessible at
+\url{https://doi.org/10.17632/y3pspy7j83.1}. This work uses version~1 and,
+within it, the file
+\texttt{Lightpath\_\allowbreak 756\_\allowbreak label\_\allowbreak 4\_\allowbreak QoT\_\allowbreak dataset\_\allowbreak train\_\allowbreak 900.txt}. No new experimental
+data were generated. The partitions and result files needed to reproduce every
+reported number are distributed with the code.
+
+\section*{Code availability}
+
+\linelabel{ln:code}All code, the train/validation/test partitions, every
+result file cited in this paper and the scripts that generate all figures and
+tables are available at
+\url{https://github.com/OmarMostafaRadwan/optical-sequels}, release tag
+\texttt{paper-resubmission-1}. The 25
+resplits regenerate from their seeds; \texttt{REPRO.md} maps every table and
+figure to its command and result file.
+
+
+\section*{Supplementary information}
+Supplementary Tables S1--S12 and Supplementary Figs.~S1--S3 are provided in a
+separate file.
+
+\section*{Author contributions}
+O.M.A.R.\ and A.M.A.R.\ wrote the main manuscript text and generated the
+figures. O.M.A.\ and M.M.E.\ conducted the testing and results analysis.
+All authors reviewed the manuscript.
+
+\section*{Competing interests}
+The authors declare no competing interests.
+
+\section*{Funding}
+This research received no specific grant from any funding agency in the
+public, commercial, or not-for-profit sectors.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}
